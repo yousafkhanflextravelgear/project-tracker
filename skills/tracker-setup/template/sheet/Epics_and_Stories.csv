@@ -1,0 +1,3 @@
+ID,Type,Parent epic,Stream,Module,Title,Description,Category,Phase 1 decision,Priority rank,Size,Owner,Status,Build status,Source,Open question
+E01,Epic,,All,Sample,Sample epic (delete me),Replace or delete this row. Epics group stories.,To confirm,Undecided,1,M,,Proposed,Not started,,
+E01-S1,Story,E01,All,Sample,Sample story (delete me),Replace or delete this row. Stories belong to an epic.,To confirm,Undecided,1,S,,Proposed,Not started,,

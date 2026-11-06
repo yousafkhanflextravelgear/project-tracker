@@ -1,0 +1,11 @@
+{
+  "name": "project-tracker",
+  "owner": { "name": "Yousaf Khan" },
+  "plugins": [
+    {
+      "name": "project-tracker",
+      "source": "./",
+      "description": "Sets up a Delivery Tracker (Google Sheet plus web app) for a project: backlog, schedule, RAID log, RACI, documents and status reports."
+    }
+  ]
+}
