@@ -1,7 +1,7 @@
 {
   "name": "project-tracker",
-  "version": "0.1.0",
-  "description": "Sets up a Delivery Tracker for a project: a Google Sheet backlog with a web app on top (backlog, schedule, RAID log, RACI, documents, status reports), built on Google Apps Script. Two skills: one prepares a blank repo and folders, one creates the sheet and installs the app.",
+  "version": "0.2.0",
+  "description": "Sets up a Delivery Tracker for a project: a Google Sheet backlog with a web app on top (backlog, schedule, RAID log, RACI, documents, status reports, testing), built on Google Apps Script. Two skills: one prepares a blank repo and folders, one creates the sheet and installs the app.",
   "author": {
     "name": "Yousaf Khan"
   },

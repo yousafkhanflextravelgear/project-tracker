@@ -6,7 +6,7 @@
  * the Team tab and a password the PM creates from the sheet's Tracker menu.
  */
 
-var APP_VERSION = '1.20.1, 2 Nov 2026'; // keep in step with PAGE_VERSION in Index.html
+var APP_VERSION = '1.23.0, 30 Nov 2026'; // keep in step with PAGE_VERSION in Index.html
 
 var CONFIG = {
   SHEET_ID: '{{SHEET_ID}}',
@@ -25,6 +25,8 @@ var CONFIG = {
   BASELINE: 'Baseline',
   AGENT_PROPOSALS: 'Agent proposals',
   AGENT_SETS: 'Agent change sets',
+  TESTING: 'Test issues',
+  SCENARIOS: 'Test scenarios',
   // Non-working dates for the plan (yyyy-mm-dd), e.g. bank holidays or shutdown days. Fri to Sun are already non-working.
   NON_WORKING: [],
   KEY_DATES: [],   // [['yyyy-mm-dd', 'Label'], ...] shown on the Overview
@@ -58,7 +60,8 @@ var PAGES = [
   { key: 'docs', label: 'Documents', hide: false, tabs: ['DOCS'], writes: ['addDoc', 'updateDoc', 'deleteDoc'] },
   { key: 'comms', label: 'Communications', hide: true, tabs: ['COMMS'], writes: ['sendEmail', 'sendStatusReport'] },
   { key: 'status', label: 'Status Report', hide: false, tabs: ['STATUS', 'BACKLOG', 'RAID', 'SCHED'], writes: ['saveStatusNarrative'] },
-  { key: 'raci', label: 'RACI', hide: false, tabs: ['RACI_P', 'RACI_A', 'RACI_X'], writes: ['saveRaciPerson', 'deleteRaciPerson', 'addRaciActivity', 'updateRaciActivity', 'setRaciCell', 'deleteRaciActivity', 'renameRaciArea', 'deleteRaciArea', 'saveRaciPoint', 'deleteRaciPoint'] }
+  { key: 'raci', label: 'RACI', hide: false, tabs: ['RACI_P', 'RACI_A', 'RACI_X'], writes: ['saveRaciPerson', 'deleteRaciPerson', 'addRaciActivity', 'updateRaciActivity', 'setRaciCell', 'deleteRaciActivity', 'renameRaciArea', 'deleteRaciArea', 'saveRaciPoint', 'deleteRaciPoint'] },
+  { key: 'testing', label: 'Testing', hide: true, tabs: ['TESTING', 'SCENARIOS'], writes: ['addTestIssue', 'setTestField', 'addTestUpdate', 'startTestUpload', 'sendTestChunk', 'removeTestAttachment', 'addScenario', 'saveScenario'] }
 ];
 
 var HEADERS = {
@@ -78,6 +81,10 @@ HEADERS.BASELINE = ['Baseline', 'Set at', 'Set by', 'Note', 'Task ID', 'WBS', 'T
 /* Agent tabs (see Agent.gs). Proposals: the weekly narrative the agent drafts. Change sets: before and after of every task an agent schedule change moved. */
 HEADERS.AGENT_PROPOSALS = ['Proposal ID', 'Date', 'Kind', 'Text', 'RAG', 'Reason', 'Status', 'Decided by', 'Decided at'];
 HEADERS.AGENT_SETS = ['Set ID', 'Date', 'Reason', 'Evidence', 'Task IDs', 'Before', 'After', 'Status', 'Reviewed by', 'Reviewed at', 'Review note'];
+/* Testing page (v1.21.0): one row per reported test issue. Attachments holds a JSON list of Drive files. */
+HEADERS.TESTING = ['Issue ID', 'Title', 'Environment', 'Area', 'Test case', 'Type', 'Severity', 'Steps', 'Expected', 'Actual', 'Related item ID', 'Browser or device', 'Reported by', 'Reported on', 'Status', 'Assigned to', 'Resolution', 'Attachments', 'Updates', 'Last update'];
+/* Test scenarios (v1.22.0): one row per scenario. Parent ID is empty for a top-level scenario. Linked stories is a comma separated list of Epics and Stories IDs. */
+HEADERS.SCENARIOS = ['Scenario ID', 'Parent ID', 'Title', 'Description', 'Linked stories', 'Status', 'Owner', 'Test cases', 'Module'];
 HEADERS.ACCESS = ['Email', 'Name', 'Admin'].concat(PAGES.filter(function (p) { return !p.fixed; }).map(function (p) { return p.label; }));
 var BACKLOG_EXTRA = ['Stage', 'Updates', 'Last update', 'Planned start', 'Planned finish', 'Item links'];
 var SESSION_DAYS = 180;      // stay signed in on a device for up to 180 days of inactivity
@@ -200,7 +207,7 @@ function rowObj_(sh, h, row) {
 /** One row as the record the page uses (kind: 'backlog', 'raid' or 'doc'). */
 function recAt_(kind, sh, h, row) {
   var o = rowObj_(sh, h, row);
-  return kind === 'raid' ? raidRec_(o) : kind === 'doc' ? docRec_(o) : backlogRec_(o);
+  return kind === 'raid' ? raidRec_(o) : kind === 'doc' ? docRec_(o) : kind === 'test' ? testRec_(o) : backlogRec_(o);
 }
 /** The non-empty values of the first column (the IDs), read in one call. */
 function idCol_(sh, firstHeader) {
@@ -571,7 +578,7 @@ function setAdminRole(token, email, on) {
   });
 }
 
-/* ---------- Owner-only tools (setup, signOutEveryone, resetPasswordForSelected) ----------
+/* ---------- Owner-only tools (setup, signOutEveryone, resetPasswordForSelected, loadMasterSchedule) ----------
  * These are public functions, so anyone who can reach the web app could call them with google.script.run. Each now starts with guardOwner_.
  *  - Called with a session token (the page, or any external call that sends one): the token must be valid AND belong to the owner.
  *  - Called with no token (Apps Script editor, sheet Tracker menu, or an external call that leaves it out): Google's own identity of the
@@ -673,6 +680,8 @@ function setupCore_() {
   ensureTab_(ss, CONFIG.BASELINE, HEADERS.BASELINE);
   ensureTab_(ss, CONFIG.AGENT_PROPOSALS, HEADERS.AGENT_PROPOSALS);
   ensureTab_(ss, CONFIG.AGENT_SETS, HEADERS.AGENT_SETS);
+  ensureTab_(ss, CONFIG.TESTING, HEADERS.TESTING);
+  ensureTab_(ss, CONFIG.SCENARIOS, HEADERS.SCENARIOS);
 
   var bl = ss.getSheetByName(CONFIG.BACKLOG);
   if (!bl) throw new Error('Tab "' + CONFIG.BACKLOG + '" not found.');
@@ -754,7 +763,7 @@ function ensureTab_(ss, name, headers) {
 
 function ensureSetup_() {
   var ss = ss_();
-  var missing = [CONFIG.RAID, CONFIG.DOCS, CONFIG.TEAM, CONFIG.COMMS, CONFIG.CHANGES, CONFIG.SCHED, CONFIG.RACI_P, CONFIG.RACI_A, CONFIG.RACI_X, CONFIG.ACCESS, CONFIG.STATUS, CONFIG.BASELINE, CONFIG.AGENT_PROPOSALS, CONFIG.AGENT_SETS].some(function (n) { return !ss.getSheetByName(n); });
+  var missing = [CONFIG.RAID, CONFIG.DOCS, CONFIG.TEAM, CONFIG.COMMS, CONFIG.CHANGES, CONFIG.SCHED, CONFIG.RACI_P, CONFIG.RACI_A, CONFIG.RACI_X, CONFIG.ACCESS, CONFIG.STATUS, CONFIG.BASELINE, CONFIG.AGENT_PROPOSALS, CONFIG.AGENT_SETS, CONFIG.TESTING, CONFIG.SCENARIOS].some(function (n) { return !ss.getSheetByName(n); });
   if (!missing) {
     var h = header_(ss.getSheetByName(CONFIG.BACKLOG), 'ID');
     missing = BACKLOG_EXTRA.some(function (n) { return !h.cols[n]; });
@@ -766,6 +775,14 @@ function ensureSetup_() {
   if (!missing) {
     var ah = header_(ss.getSheetByName(CONFIG.ACCESS), 'Email');
     missing = HEADERS.ACCESS.some(function (n) { return !ah.cols[n]; });
+  }
+  if (!missing) {
+    var th = header_(ss.getSheetByName(CONFIG.TESTING), 'Issue ID');
+    missing = HEADERS.TESTING.some(function (n) { return !th.cols[n]; });
+  }
+  if (!missing) {
+    var sch = header_(ss.getSheetByName(CONFIG.SCENARIOS), 'Scenario ID');
+    missing = HEADERS.SCENARIOS.some(function (n) { return !sch.cols[n]; });
   }
   if (!missing) {
     var ch = header_(ss.getSheetByName(CONFIG.CHANGES), 'Timestamp');
@@ -812,6 +829,7 @@ function getData(token) {
 
 function getData_() {
   ensureSetup_();
+  try { schedRollForward_(); } catch (e) { /* a page load never fails because of the roll-forward */ }
   var ss = ss_();
   var me = me_();
   var now = new Date();
@@ -830,6 +848,8 @@ function getData_() {
   var comms = access.pages.comms === 'None' ? [] : readRows_(ss.getSheetByName(CONFIG.COMMS), 'Timestamp').filter(function (r) { return str_(r['Subject']); }).slice(-15).reverse().map(function (r) {
     return { when: str_(r['Timestamp']), by: str_(r['Sent by']), template: str_(r['Template']), to: str_(r['To']), subject: str_(r['Subject']), kind: str_(r['Sent or draft']) };
   });
+  var tests = access.pages.testing === 'None' ? [] : readRows_(ss.getSheetByName(CONFIG.TESTING), 'Issue ID').filter(function (r) { return str_(r['Issue ID']); }).map(function (r) { return testRec_(r); });
+  var scenarios = access.pages.testing === 'None' ? [] : readRows_(ss.getSheetByName(CONFIG.SCENARIOS), 'Scenario ID').filter(function (r) { return str_(r['Scenario ID']); }).map(function (r) { return scenRec_(r); });
   var schedule = readRows_(ss.getSheetByName(CONFIG.SCHED), 'Task ID').filter(function (r) { return str_(r['Task ID']); }).map(function (r) {
     return {
       id: str_(r['Task ID']), wbs: str_(r['WBS']), level: Number(r['Level']) || 1, name: str_(r['Task name']), preds: str_(r['Predecessors']),
@@ -848,7 +868,7 @@ function getData_() {
     today: fmt_(now, 'yyyy-MM-dd'), todayLabel: fmt_(now, 'EEE d MMM'), todayStampPrefix: fmt_(now, 'd MMM yyyy'),
     nextDay: fmt_(next, 'yyyy-MM-dd'), nextDayLabel: fmt_(next, 'EEE d MMM'), weekLabel: fmt_(monday, 'd MMM'),
     keyDates: CONFIG.KEY_DATES.map(function (k) { return { date: k[0], label: k[1] }; }),
-    backlog: backlog, raid: raid, docs: docs, team: team, comms: comms, prefs: prefs,
+    backlog: backlog, raid: raid, docs: docs, team: team, comms: comms, tests: tests, scenarios: scenarios, prefs: prefs,
     raci: getRaci_(me), status: getStatus_(), baseline: getBaseline_(), schedule: schedule, scheduleVersion: Number(props_().getProperty('schedVersion') || 0), calendar: calendar_(), nonWorking: nonWorking_(),
     agent: agentPayload_(me),
     sheetUrl: ss.getUrl(), appUrl: appUrl
@@ -2076,5 +2096,297 @@ function deleteRaciPoint(token, id) {
     var t = sh.getRange(f.row, f.h.cols['Title']).getValue();
     sh.deleteRow(f.row);
     log_(CONFIG.RACI_X, id, 'Deleted', t, '');
+  });
+}
+
+/* ---------- Testing page (v1.21.0) ----------
+ * Testers report issues (with photos, videos and other files); the team triages them, adds updates and manages the status.
+ * One tab, "Test issues". Files live in a Google Drive folder ("{{PROJECT_NAME}} tracker - Test attachments", made on first upload; the Script
+ * Property TESTING_FOLDER_ID holds its id and can be pointed at another folder). The sheet keeps only the file's Drive id, name and size.
+ * Uploads go in 3 MB pieces through a Drive resumable upload, so a 25 MB video does not have to fit in one call. */
+var TEST_ENVS = ['Test system', 'Live system', 'Mock or prototype', 'Delivery Tracker', 'Other'];
+var TEST_TYPES = ['Bug', 'Wrong result', 'Missing feature', 'Change request', 'Question'];
+var TEST_SEVERITY = ['Critical', 'High', 'Medium', 'Low'];
+var TEST_STATUS = ['New', 'Triaged', 'In progress', 'Needs info', 'Ready to retest', 'Closed', 'Rejected'];
+var TEST_FILE_MAX = 25 * 1024 * 1024;      // bytes per file
+var TEST_FILES_PER_ISSUE = 10;
+var TEST_CHUNK = 12 * 262144;              // 3 MB: Drive wants every piece except the last to be a multiple of 256 KB
+var TEST_LINK_SHARING = true;              // true: each file is "anyone with the link can view" so people on any email can open it. false: share the folder yourself.
+var TEST_MIME_ = {
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', bmp: 'image/bmp',
+  mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', m4v: 'video/x-m4v', avi: 'video/x-msvideo', mkv: 'video/x-matroska',
+  pdf: 'application/pdf', txt: 'text/plain', log: 'text/plain', csv: 'text/csv', json: 'application/json',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+};
+var TEST_FIELD_KEY_ = { 'Title': 'title', 'Environment': 'env', 'Area': 'area', 'Test case': 'tcase', 'Type': 'type', 'Severity': 'severity', 'Steps': 'steps', 'Expected': 'expected', 'Actual': 'actual',
+  'Related item ID': 'link', 'Browser or device': 'device', 'Status': 'status', 'Assigned to': 'assignee', 'Resolution': 'resolution' };
+
+function testFiles_(cell) {
+  var a = jsonOr_(cell, []);
+  if (!Array.isArray(a)) return [];
+  return a.filter(function (f) { return f && /^[A-Za-z0-9_-]{10,}$/.test(String(f.id || '')); }).map(function (f) {
+    return { id: String(f.id), name: str_(f.name).slice(0, 150), mime: str_(f.mime).slice(0, 100), size: Number(f.size) || 0, kind: f.kind === 'image' || f.kind === 'video' ? f.kind : 'file', by: str_(f.by), at: str_(f.at), shared: f.shared !== false };
+  });
+}
+function testRec_(r) {
+  return {
+    id: str_(r['Issue ID']), title: str_(r['Title']), env: str_(r['Environment']), area: str_(r['Area']), tcase: str_(r['Test case']), type: str_(r['Type']), severity: str_(r['Severity']),
+    steps: str_(r['Steps']), expected: str_(r['Expected']), actual: str_(r['Actual']), link: str_(r['Related item ID']), device: str_(r['Browser or device']),
+    by: str_(r['Reported by']), on: str_(r['Reported on']), status: str_(r['Status']) || 'New', assignee: str_(r['Assigned to']), resolution: str_(r['Resolution']),
+    files: testFiles_(r['Attachments']), updates: parseUpdates_(r['Updates']), lastUpdate: str_(r['Last update'])
+  };
+}
+function testExt_(name) { var m = /\.([A-Za-z0-9]{1,5})$/.exec(str_(name)); return m ? m[1].toLowerCase() : ''; }
+function testSafeName_(name) {
+  var s = str_(name).replace(/^.*[\\\/]/, '').replace(/[\u0000-\u001f<>:"|?*]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (s.length > 120) { var e = testExt_(s); s = s.slice(0, 110 - (e ? e.length + 1 : 0)) + (e ? '.' + e : ''); }
+  return s;
+}
+function testKind_(ext) { var m = TEST_MIME_[ext] || ''; return m.indexOf('image/') === 0 ? 'image' : m.indexOf('video/') === 0 ? 'video' : 'file'; }
+
+/** Adds one line to the Updates cell of a test issue (the caller holds the lock). Returns false if the cell is full. */
+function testUpdateLine_(sh, f, text) {
+  var old = str_(rowObj_(sh, f.h, f.row)['Updates']), me = me_(), at = stamp_();
+  var line = '[' + at + ', ' + me.name + '] ' + text;
+  var next = old ? old + '\n' + line : line;
+  if (next.length > CONFIG.UPDATE_CELL_MAX) return false;
+  var cu = f.h.cols['Updates'], cl = f.h.cols['Last update'];
+  sh.getRange(f.row, cu).setValue(next); sh.getRange(f.row, cl).setValue(at + ', ' + me.name);
+  log_(CONFIG.TESTING, str_(rowObj_(sh, f.h, f.row)['Issue ID']), 'Updates', '', line);
+  return true;
+}
+
+/** Reports a new test issue. Files are added afterwards with startTestUpload and sendTestChunk, using the new id. */
+function addTestIssue(token, input) {
+  authPage_(token, 'testing', 'Edit');
+  return withLock_(function () {
+    input = input || {};
+    var title = required_(input.title, 'Title', 200);
+    var env = oneOf_(input.env, TEST_ENVS, 'Environment');
+    var type = oneOf_(input.type, TEST_TYPES, 'Type');
+    var sev = oneOf_(input.severity, TEST_SEVERITY, 'Severity');
+    var expected = required_(input.expected, 'What you expected', 1500);
+    var actual = required_(input.actual, 'What happened', 1500);
+    var link = str_(input.link);
+    if (link && !backlogIds_()[link]) throw new Error('"' + link + '" is not in Epics and Stories. Leave the related item empty if you do not know it.');
+    var sh = ss_().getSheetByName(CONFIG.TESTING), h = header_(sh, 'Issue ID'), max = 0;
+    idCol_(sh, 'Issue ID').forEach(function (id) { var n = parseInt(id.slice(3), 10); if (id.indexOf('TI-') === 0 && n > max) max = n; });
+    var id = 'TI-' + pad_(max + 1, 3), me = me_();
+    var row = appendRec_(sh, h, {
+      'Issue ID': id, 'Title': title, 'Environment': env, 'Area': clean_(input.area, 80), 'Test case': clean_(input.tcase, 80), 'Type': type, 'Severity': sev,
+      'Steps': clean_(input.steps, 3000), 'Expected': expected, 'Actual': actual, 'Related item ID': link, 'Browser or device': clean_(input.device, 100),
+      'Reported by': me.name, 'Reported on': today_(), 'Status': 'New'
+    });
+    log_(CONFIG.TESTING, id, '(new row)', '', sev + ' ' + type + ': ' + title);
+    return { id: id, kind: 'test', recs: [testRec_(rowObj_(sh, h, row))] };
+  });
+}
+
+/** Changes one field of a test issue. "expected" (optional) is what the page last saw; if the sheet differs nothing is saved. A status change also adds an Updates line. */
+function setTestField(token, id, field, value, expected) {
+  authPage_(token, 'testing', 'Edit');
+  return withLock_(function () {
+    var rules = { 'Title': 'title', 'Environment': TEST_ENVS, 'Area': 80, 'Test case': 80, 'Type': TEST_TYPES, 'Severity': TEST_SEVERITY, 'Steps': 3000, 'Expected': 1500, 'Actual': 1500,
+      'Related item ID': 'link', 'Browser or device': 100, 'Status': TEST_STATUS, 'Assigned to': 'person', 'Resolution': 2000 };
+    if (!rules[field]) throw new Error('The field "' + field + '" cannot be changed from the app.');
+    var rule = rules[field], v;
+    if (rule === 'title') v = required_(value, 'Title', 200);
+    else if (rule === 'link') { v = str_(value); if (v && !backlogIds_()[v]) throw new Error('"' + v + '" is not in Epics and Stories.'); }
+    else if (rule === 'person') v = clean_(value, 80);
+    else if (typeof rule === 'number') { v = clean_(value, rule); if ((field === 'Expected' || field === 'Actual') && !v) throw new Error(field + ' cannot be empty.'); }
+    else v = oneOf_(value, rule, field);
+    var sh = ss_().getSheetByName(CONFIG.TESTING), f = findRow_(sh, 'Issue ID', str_(id)), o = rowObj_(sh, f.h, f.row);
+    if (expected !== undefined && expected !== null) {
+      var cur = testRec_(o)[TEST_FIELD_KEY_[field]];
+      if (str_(cur) !== str_(expected)) throw new Error('CHANGED: ' + id + ' ' + field + ' was changed by someone else just now (it is now "' + str_(cur) + '"). Your change was not saved.');
+    }
+    var old = o[field];
+    sh.getRange(f.row, f.h.cols[field]).setValue(v);
+    log_(CONFIG.TESTING, id, field, old, v);
+    if (field === 'Status' && str_(old) !== v) testUpdateLine_(sh, f, 'Status changed from ' + (str_(old) || 'New') + ' to ' + v + '.');
+    return { kind: 'test', recs: [testRec_(rowObj_(sh, f.h, f.row))] };
+  });
+}
+
+/* ---------- Test scenarios (v1.22.0) ---------- */
+var SCEN_STATUS = ['Not started', 'In progress', 'Passed', 'Failed', 'Blocked'];
+var SCEN_FIELD_KEY_ = { 'Title': 'title', 'Description': 'desc', 'Linked stories': 'stories', 'Status': 'status', 'Owner': 'owner', 'Test cases': 'cases', 'Module': 'module' };
+
+/** Checks a list of story or epic IDs against Epics and Stories and returns them as "E03-S6, E04-S10". */
+function scenStories_(value) {
+  var ids = backlogIds_(), out = [];
+  String(value == null ? '' : value).split(/[\s,;]+/).forEach(function (s) {
+    s = s.trim().toUpperCase();
+    if (!s) return;
+    if (!ids[s]) throw new Error('"' + s + '" is not in Epics and Stories.');
+    if (out.indexOf(s) < 0) out.push(s);
+  });
+  return out.join(', ');
+}
+
+function scenRec_(r) {
+  var tokens = str_(r['Linked stories']).split(/[\s,;]+/).filter(function (x) { return x; });
+  return { id: str_(r['Scenario ID']), parent: str_(r['Parent ID']), title: str_(r['Title']), desc: str_(r['Description']), stories: tokens.join(', '), status: str_(r['Status']) || 'Not started', owner: str_(r['Owner']), cases: str_(r['Test cases']), module: str_(r['Module']) };
+}
+
+/** Adds a test scenario. input: { title, parent (a top-level scenario ID or empty), stories, desc, owner }. IDs are TS-01 for top level and TS-01.1 under it. */
+function addScenario(token, input) {
+  authPage_(token, 'testing', 'Edit');
+  return withLock_(function () {
+    input = input || {};
+    var title = required_(input.title, 'Title', 200), parent = str_(input.parent);
+    var sh = ss_().getSheetByName(CONFIG.SCENARIOS), h = header_(sh, 'Scenario ID'), ids = idCol_(sh, 'Scenario ID').map(str_), max = 0, id;
+    if (parent && ids.indexOf(parent) < 0) throw new Error('"' + parent + '" is not a test scenario.');
+    if (parent && parent.indexOf('.') >= 0) throw new Error('Scenarios go two levels deep for now. Pick a top-level scenario.');
+    if (parent) {
+      ids.forEach(function (x) { if (x.indexOf(parent + '.') === 0) { var n = parseInt(x.slice(parent.length + 1), 10); if (n > max) max = n; } });
+      id = parent + '.' + (max + 1);
+    } else {
+      ids.forEach(function (x) { var m = /^TS-(\d+)$/.exec(x); if (m && Number(m[1]) > max) max = Number(m[1]); });
+      id = 'TS-' + pad_(max + 1, 2);
+    }
+    var mod = clean_(input.module, 80);
+    if (parent) { var pf = findRow_(sh, 'Scenario ID', parent); mod = str_(rowObj_(sh, pf.h, pf.row)['Module']) || mod; }
+    var row = appendRec_(sh, h, { 'Scenario ID': id, 'Parent ID': parent, 'Module': mod, 'Title': title, 'Description': clean_(input.desc, 1500), 'Linked stories': scenStories_(input.stories), 'Status': 'Not started', 'Owner': clean_(input.owner, 80) });
+    log_(CONFIG.SCENARIOS, id, '(new row)', '', title);
+    return { id: id, kind: 'scen', recs: [scenRec_(rowObj_(sh, h, row))] };
+  });
+}
+
+/** Changes one field of a test scenario. "expected" (optional) is what the page last saw; if the sheet differs nothing is saved. */
+function saveScenario(token, id, field, value, expected) {
+  authPage_(token, 'testing', 'Edit');
+  return withLock_(function () {
+    var rules = { 'Title': 'title', 'Description': 1500, 'Linked stories': 'stories', 'Status': SCEN_STATUS, 'Owner': 80, 'Test cases': 6000, 'Module': 80 };
+    if (!rules[field]) throw new Error('The field "' + field + '" cannot be changed from the app.');
+    var rule = rules[field], v;
+    if (rule === 'title') v = required_(value, 'Title', 200);
+    else if (rule === 'stories') v = scenStories_(value);
+    else if (typeof rule === 'number') v = clean_(value, rule);
+    else v = oneOf_(value, rule, field);
+    var sh = ss_().getSheetByName(CONFIG.SCENARIOS), f = findRow_(sh, 'Scenario ID', str_(id)), o = rowObj_(sh, f.h, f.row);
+    if (expected !== undefined && expected !== null) {
+      var cur = scenRec_(o)[SCEN_FIELD_KEY_[field]];
+      if (str_(cur) !== str_(expected)) throw new Error('CHANGED: ' + id + ' ' + field + ' was changed by someone else just now (it is now "' + str_(cur) + '"). Your change was not saved.');
+    }
+    var old = o[field];
+    sh.getRange(f.row, f.h.cols[field]).setValue(v);
+    log_(CONFIG.SCENARIOS, id, field, old, v);
+    var recs = [scenRec_(rowObj_(sh, f.h, f.row))];
+    if (field === 'Module' && !str_(o['Parent ID'])) {
+      idCol_(sh, 'Scenario ID').map(str_).forEach(function (cid) {
+        if (cid.indexOf(str_(id) + '.') !== 0) return;
+        var cf = findRow_(sh, 'Scenario ID', cid);
+        sh.getRange(cf.row, cf.h.cols['Module']).setValue(v);
+        recs.push(scenRec_(rowObj_(sh, cf.h, cf.row)));
+      });
+    }
+    return { kind: 'scen', recs: recs };
+  });
+}
+
+/** Adds one update to a test issue. */
+function addTestUpdate(token, id, text) {
+  authPage_(token, 'testing', 'Edit');
+  return withLock_(function () {
+    var t = required_(text, 'Update', 2000).replace(/\s*\n\s*/g, ' / ');
+    var sh = ss_().getSheetByName(CONFIG.TESTING), f = findRow_(sh, 'Issue ID', str_(id));
+    if (!testUpdateLine_(sh, f, t)) throw new Error('The Updates cell for ' + id + ' is full. Ask the PM to archive older updates.');
+    return { kind: 'test', recs: [testRec_(rowObj_(sh, f.h, f.row))] };
+  });
+}
+
+/* ----- attachments: Google Drive resumable upload in pieces ----- */
+function testFolder_() {
+  var id = props_().getProperty('TESTING_FOLDER_ID'), folder = null;
+  if (id) { try { folder = DriveApp.getFolderById(id); if (folder.isTrashed()) folder = null; } catch (e) { folder = null; } }
+  if (!folder) { folder = DriveApp.createFolder('{{PROJECT_NAME}} tracker - Test attachments'); props_().setProperty('TESTING_FOLDER_ID', folder.getId()); }
+  return folder;
+}
+function testHeader_(res, name) {
+  var h = res.getHeaders() || {}, k;
+  for (k in h) if (String(k).toLowerCase() === name.toLowerCase()) return String(h[k]);
+  return '';
+}
+
+/** Step 1 of a file upload: checks the file and opens an upload with Google Drive. Returns { uploadId, chunk } (chunk = bytes per piece). */
+function startTestUpload(token, id, name, size) {
+  var me = authPage_(token, 'testing', 'Edit');
+  var sh = ss_().getSheetByName(CONFIG.TESTING), f = findRow_(sh, 'Issue ID', str_(id)), rec = testRec_(rowObj_(sh, f.h, f.row));
+  size = Number(size);
+  var safe = testSafeName_(name), ext = testExt_(safe), mime = TEST_MIME_[ext];
+  if (!safe || !mime) throw new Error('That file type is not allowed. Use an image, a video, a PDF, or a txt, log, csv, json, docx or xlsx file.');
+  if (!(size > 0)) throw new Error('That file is empty.');
+  if (size > TEST_FILE_MAX) throw new Error('"' + safe + '" is over 25 MB. Paste a link to it in an update instead.');
+  if (rec.files.length >= TEST_FILES_PER_ISSUE) throw new Error(id + ' already has ' + TEST_FILES_PER_ISSUE + ' files, which is the most.');
+  var folder = testFolder_();
+  var res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,name,size', {
+    method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size) },
+    payload: JSON.stringify({ name: str_(id) + ' - ' + safe, parents: [folder.getId()] })
+  });
+  var loc = testHeader_(res, 'Location');
+  if (res.getResponseCode() !== 200 || !loc) throw new Error('Google Drive would not start the upload (code ' + res.getResponseCode() + '). Try again, or ask the owner to check the Drive permission.');
+  var uploadId = Utilities.getUuid();
+  CacheService.getScriptCache().put('tup_' + uploadId, JSON.stringify({ loc: loc, id: str_(id), name: safe, mime: mime, kind: testKind_(ext), size: size, next: 0, n: 0, by: me.email }), 21600);
+  return { uploadId: uploadId, chunk: TEST_CHUNK };
+}
+
+/** Step 2: sends one piece (base64) of the file, in order from index 0. The last piece finishes the upload and adds the file to the issue. */
+function sendTestChunk(token, uploadId, index, b64) {
+  var me = authPage_(token, 'testing', 'Edit');
+  var cache = CacheService.getScriptCache(), key = 'tup_' + str_(uploadId), raw = cache.get(key);
+  if (!raw) throw new Error('This upload has expired. Add the file again.');
+  var s = JSON.parse(raw);
+  if (s.by !== me.email) throw new Error('This upload belongs to someone else.');
+  index = Number(index);
+  if (index === s.n - 1) return { done: false, next: s.next };    // the same piece sent twice (a retry after a lost answer): already stored
+  if (index !== s.n) throw new Error('The pieces arrived out of order. Add the file again.');
+  var bytes = Utilities.base64Decode(String(b64 || ''));
+  var start = s.next, end = start + bytes.length - 1, last = end + 1 >= s.size;
+  if (!bytes.length || end + 1 > s.size) throw new Error('The piece does not fit the file size. Add the file again.');
+  if (!last && bytes.length % 262144 !== 0) throw new Error('The piece size is wrong. Add the file again.');
+  var res = UrlFetchApp.fetch(s.loc, { method: 'put', contentType: s.mime, payload: bytes, muteHttpExceptions: true, headers: { 'Content-Range': 'bytes ' + start + '-' + end + '/' + s.size } });
+  var code = res.getResponseCode();
+  if (code === 308) {
+    var m = /bytes=0-(\d+)/.exec(testHeader_(res, 'Range'));
+    s.next = m ? Number(m[1]) + 1 : end + 1; s.n = s.n + 1;
+    cache.put(key, JSON.stringify(s), 21600);
+    return { done: false, next: s.next };
+  }
+  if (code !== 200 && code !== 201) {
+    if (code >= 400 && code < 500) cache.remove(key);
+    throw new Error('Google Drive refused the upload (code ' + code + '). ' + (code >= 500 ? 'Try the same file again.' : 'Add the file again.'));
+  }
+  var meta = jsonOr_(res.getContentText(), {}), fid = str_(meta.id);
+  cache.remove(key);
+  if (!/^[A-Za-z0-9_-]{10,}$/.test(fid)) throw new Error('Google Drive did not return the file. Add the file again.');
+  var file = null, shared = true;
+  try { file = DriveApp.getFileById(fid); } catch (e) { file = null; }
+  if (file && (file.getSize() > TEST_FILE_MAX || file.getSize() !== s.size)) { try { file.setTrashed(true); } catch (e2) { /* left in the folder */ } throw new Error('The file arrived with the wrong size and was removed. Add it again.'); }
+  if (file && TEST_LINK_SHARING) { try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e3) { shared = false; } }
+  return withLock_(function () {
+    var sh = ss_().getSheetByName(CONFIG.TESTING), f = findRow_(sh, 'Issue ID', s.id), o = rowObj_(sh, f.h, f.row), files = testFiles_(o['Attachments']);
+    files.push({ id: fid, name: s.name, mime: s.mime, size: s.size, kind: s.kind, by: me.name, at: stamp_(), shared: shared });
+    sh.getRange(f.row, f.h.cols['Attachments']).setValue(JSON.stringify(files));
+    log_(CONFIG.TESTING, s.id, 'Attachment added', '', s.name + ' (' + s.size + ' bytes)' + (shared ? '' : ', link sharing refused by Drive'));
+    testUpdateLine_(sh, f, 'Attached ' + s.name + '.');
+    return { done: true, kind: 'test', recs: [testRec_(rowObj_(sh, f.h, f.row))], shared: shared };
+  });
+}
+
+/** Removes a file from an issue and moves it to the Drive bin (30 days). The person who added it, or an Admin, can do this. */
+function removeTestAttachment(token, id, fileId) {
+  var me = authPage_(token, 'testing', 'Edit');
+  return withLock_(function () {
+    var sh = ss_().getSheetByName(CONFIG.TESTING), f = findRow_(sh, 'Issue ID', str_(id)), o = rowObj_(sh, f.h, f.row), files = testFiles_(o['Attachments']), hit = null;
+    files.forEach(function (x) { if (x.id === str_(fileId)) hit = x; });
+    if (!hit) throw new Error('That file is not on ' + id + '. Refresh and try again.');
+    if (hit.by !== me.name && !adminOf_(me.email)) throw new Error('NOACCESS: Only the person who added a file, or an Admin, can remove it.');
+    try { DriveApp.getFileById(hit.id).setTrashed(true); } catch (e) { /* already gone from Drive: still take it off the issue */ }
+    sh.getRange(f.row, f.h.cols['Attachments']).setValue(JSON.stringify(files.filter(function (x) { return x.id !== hit.id; })));
+    log_(CONFIG.TESTING, id, 'Attachment removed', hit.name, '');
+    testUpdateLine_(sh, f, 'Removed ' + hit.name + '.');
+    return { kind: 'test', recs: [testRec_(rowObj_(sh, f.h, f.row))] };
   });
 }

@@ -89,6 +89,17 @@ h2{margin:0 0 8px;font-size:15px}h3{margin:0;font-size:15px}
 .cin.rupd{border-color:var(--line);background:#fff;min-height:28px}
 .cin.rupd::placeholder{color:var(--muted)}
 .rd{grid-template-columns:64px 86px minmax(240px,1fr) 220px 140px 140px 112px;min-width:1100px}
+.ti{grid-template-columns:70px minmax(220px,1fr) 90px 130px 130px 130px 110px 50px 64px;min-width:1040px}
+.sc{grid-template-columns:150px 76px minmax(240px,1.3fr) minmax(220px,1.2fr) 130px 130px;min-width:1040px;align-items:start}
+.sc .chip{padding:0 7px;font-size:11px;line-height:1.6;min-height:0;height:auto}
+.scgrp{background:var(--accentSoft);border-bottom:1px solid var(--line)}.scgrp button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;font-weight:700}.scgrp button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.scgrp .small{font-weight:400}
+.sc input,.sc select{width:100%;box-sizing:border-box}.sc .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.pbar{display:block;height:6px;background:var(--line);border-radius:3px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--accent)}
+.dz{border:1.5px dashed var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.tup{display:flex;gap:10px;align-items:center}.tup img{width:40px;height:40px;object-fit:cover;border-radius:6px}.tup .m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tico{display:inline-flex;align-items:center;justify-content:center;width:100%;height:80px;background:var(--accentSoft);border-radius:8px;font-weight:700;font-size:12px;color:var(--ink2);text-decoration:none}.tup .tico{width:40px}
+.tfiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}.tf1{display:flex;flex-direction:column;gap:4px;min-width:0}.tth{width:100%;height:80px;object-fit:cover;border-radius:8px;display:block}
+.tstat{display:flex;flex-wrap:wrap;gap:6px}
 .dc{grid-template-columns:minmax(240px,1fr) 116px 140px 220px 80px 64px 60px 44px;min-width:1044px}.dtitle{border:0;background:transparent;padding:0;text-align:left;display:flex;flex-direction:column;min-width:0;width:100%}.dtitle:hover b{color:var(--accent);text-decoration:underline}.iconbtn.warn{border-color:var(--red);color:var(--red);background:#FDECEA}
 .link{background:none;border:0;padding:0;text-align:left;color:var(--ink)}
 .link:hover{color:var(--accent);text-decoration:underline}
@@ -343,7 +354,7 @@ body.reordering,body.reordering *{cursor:grabbing!important;user-select:none!imp
 <div id="failbox"></div>
 
 <script>
-var PAGE_VERSION = '1.20.1, 2 Nov 2026'; // keep in step with APP_VERSION in Code.gs
+var PAGE_VERSION = '1.23.0, 30 Nov 2026'; // keep in step with APP_VERSION in Code.gs
 (function () { var v = document.getElementById('ver'); if (v) v.textContent = '{{PROJECT_NAME}} tracker v' + PAGE_VERSION; })(); // the sign-in footer: one source for the version
 var BUILD = {
   'Not started': { bg: '#ECECEA', fg: '#45454B', bar: '#B9B9B4' },
@@ -415,8 +426,8 @@ function isAuthErr(err) { return String((err && err.message) || err).indexOf('AU
 
 /* ---------- server calls ---------- */
 /* ---------- access control (the server is the real lock; this only keeps the screen honest) ---------- */
-var FNPAGE = { addBacklogItem: 'backlog', createBacklogItem: 'backlog', saveBacklogItem: 'backlog', splitStory: 'backlog', setItemLinks: 'backlog', addRaid: 'raid', setRaidLinks: 'raid', addDoc: 'docs', updateDoc: 'docs', deleteDoc: 'docs', setBacklogDates: 'plan', saveSchedule: 'plan', saveCalendar: 'plan', sendEmail: 'comms', sendStatusReport: 'comms', saveStatusNarrative: 'status', useAgentProposal: 'status', dismissAgentProposal: 'status', reviewAgentChangeSet: 'plan' };
-var PAGE_NAME = { backlog: 'Backlog', plan: 'Schedule', raid: 'RAID log', docs: 'Documents', comms: 'Communications', raci: 'RACI', status: 'Status Report', overview: 'Overview' };
+var FNPAGE = { addBacklogItem: 'backlog', createBacklogItem: 'backlog', saveBacklogItem: 'backlog', splitStory: 'backlog', setItemLinks: 'backlog', addRaid: 'raid', setRaidLinks: 'raid', addDoc: 'docs', updateDoc: 'docs', deleteDoc: 'docs', setBacklogDates: 'plan', saveSchedule: 'plan', saveCalendar: 'plan', sendEmail: 'comms', sendStatusReport: 'comms', saveStatusNarrative: 'status', useAgentProposal: 'status', dismissAgentProposal: 'status', reviewAgentChangeSet: 'plan', addTestIssue: 'testing', setTestField: 'testing', addTestUpdate: 'testing', startTestUpload: 'testing', sendTestChunk: 'testing', removeTestAttachment: 'testing', addScenario: 'testing', saveScenario: 'testing' };
+var PAGE_NAME = { backlog: 'Backlog', plan: 'Schedule', raid: 'RAID log', docs: 'Documents', comms: 'Communications', raci: 'RACI', status: 'Status Report', overview: 'Overview', testing: 'Testing' };
 function pageLevel(p) { var a = S.data && S.data.access; return (a && a.pages && a.pages[p]) || 'Edit'; }
 function canEdit(p) { return pageLevel(p) === 'Edit'; }
 function isAdmin() { var a = S.data && S.data.access; return !!(a && a.admin); }
@@ -438,7 +449,8 @@ var ACTPAGE = {
   newDoc: 'docs', delDoc: 'docs', saveDoc: 'docs',
   planAdd: 'plan', planIndent: 'plan', planMove: 'plan', planDelete: 'plan', planPredAdd: 'plan', planPredDel: 'plan', planResAdd: 'plan', planResDel: 'plan', planScopeAdd: 'plan', planScopeDel: 'plan', planApply: 'plan', setDates: 'plan', calOpen: 'plan', calAddRow: 'plan', calDel: 'plan', calApply: 'plan', impAccept: 'plan', planKeyDates: 'plan',
   send: 'comms', rte: 'comms', rteLink: 'comms', rteLinkCancel: 'comms', agentUse: 'status', agentDismiss: 'status', agentReview: 'plan', agentReviewGo: 'plan', statusEdit: 'status', statusDraft: 'status', statusSave: 'status', statusEmail: 'comms',
-  raciEditP: 'raci', raciSaveP: 'raci', raciDelP: 'raci', raciCell: 'raci', raciAddArea: 'raci', raciAddAct: 'raci', raciDelAct: 'raci', raciDelArea: 'raci', raciLinkAdd: 'raci', raciLinkDel: 'raci', raciEditX: 'raci', raciSaveX: 'raci', raciDelX: 'raci'
+  raciEditP: 'raci', raciSaveP: 'raci', raciDelP: 'raci', raciCell: 'raci', raciAddArea: 'raci', raciAddAct: 'raci', raciDelAct: 'raci', raciDelArea: 'raci', raciLinkAdd: 'raci', raciLinkDel: 'raci', raciEditX: 'raci', raciSaveX: 'raci', raciDelX: 'raci',
+  testSubmit: 'testing', testReset: 'testing', testRetry: 'testing', testRetryFile: 'testing', testRemoveFile: 'testing', testStatus: 'testing', testAddUpd: 'testing', testDelFile: 'testing'
 };
 function actPage(el) {
   var a = el.dataset.act;
@@ -453,7 +465,7 @@ function lockRoot(root, page, form) {
   var i, els = root.querySelectorAll('[data-act]');
   for (i = 0; i < els.length; i++) { var p = actPage(els[i]); if (p && !canEdit(p)) lockEl(els[i]); }
   els = root.querySelectorAll('[data-change]');
-  for (i = 0; i < els.length; i++) { var c = els[i].dataset.change; if (c !== 'raciAreaFilter' && !canEdit(/^raci/.test(c) ? 'raci' : /^status/.test(c) ? 'status' : /^plan/.test(c) ? 'plan' : /^setRaid/.test(c) ? 'raid' : /^setDoc/.test(c) ? 'docs' : 'backlog')) lockEl(els[i]); }
+  for (i = 0; i < els.length; i++) { var c = els[i].dataset.change; if (c !== 'raciAreaFilter' && !canEdit(/^test/.test(c) ? 'testing' : /^raci/.test(c) ? 'raci' : /^status/.test(c) ? 'status' : /^plan/.test(c) ? 'plan' : /^setRaid/.test(c) ? 'raid' : /^setDoc/.test(c) ? 'docs' : 'backlog')) lockEl(els[i]); }
   els = root.querySelectorAll('[data-quick],[data-rupd]');
   for (i = 0; i < els.length; i++) if (!canEdit(els[i].hasAttribute('data-rupd') ? 'raid' : 'backlog')) lockEl(els[i]);
   if (form && !canEdit(page)) {
@@ -464,13 +476,13 @@ function lockRoot(root, page, form) {
 function lockPass() {
   if (!S.data) return;
   var main = document.getElementById('main'), layer = document.getElementById('layer'), v = S.view;
-  var mp = { overview: '', backlog: 'backlog', plan: 'plan', raid: 'raid', docs: 'docs', comms: 'comms', raci: 'raci', status: 'status' }[v] || '';
+  var mp = { overview: '', backlog: 'backlog', plan: 'plan', raid: 'raid', docs: 'docs', comms: 'comms', raci: 'raci', status: 'status', testing: 'testing' }[v] || '';
   if (main) {
     lockRoot(main, mp, false);
     if (v === 'comms' && !canEdit('comms')) { var cs = main.querySelectorAll('input,select,textarea,button[data-act]'); for (var k = 0; k < cs.length; k++) lockEl(cs[k]); }
     if (mp && mp !== 'overview' && !canEdit(mp)) main.insertAdjacentHTML('afterbegin', '<div class="vonly" role="note">View only: you can read this page but not change it. Ask the Admin if you need to make changes.</div>');
   }
-  var lp = S.plan.edit ? 'plan' : S.selDoc ? 'docs' : S.sel ? 'backlog' : S.selRaid ? 'raid' : '';
+  var lp = S.plan.edit ? 'plan' : (S.selTest || S.selScen) ? 'testing' : S.selDoc ? 'docs' : S.sel ? 'backlog' : S.selRaid ? 'raid' : '';
   if (S.modal === 'raid') lp = 'raid'; else if (S.modal === 'doc') lp = 'docs'; else if (S.modal === 'item') lp = 'backlog'; else if (S.modal === 'cal') lp = 'plan';
   if (layer && lp) {
     lockRoot(layer, lp, true);
@@ -494,8 +506,8 @@ function vAdmin() {
     '<p class="s13 muted" style="margin:0 0 4px">Everyone can read Overview, Backlog, Schedule, RAID log, Documents and RACI. Here you choose who can change each page, and who can see Communications at all.</p>' +
     '<p class="s13 muted" style="margin:0 0 4px"><b>None</b> hides the page. <b>View</b> reads only. <b>Edit</b> reads and changes. New people and new pages start with Edit for everyone until you change them.</p>' +
     '<p class="s13 muted" style="margin:0">Changes apply the next time the person does something or presses Refresh. Every change is recorded in the Change log.' + (owner ? '' : ' Only the owner can add or remove Admins.') + '</p></div>';
-  h += '<div class="tablebox adm" style="--np:' + np + '"><div class="tr head"><span>Person</span><span>Admin</span>' + a.pages.map(function (p) { return '<span>' + esc(p.label) + '</span>'; }).join('') + '</div>';
-  a.people.forEach(function (m) {
+  h += '<div class="tablebox adm" style="--np:' + np + '"><div class="tr head">' + sHead('adm', 'name', 'Person') + sHead('adm', 'admin', 'Admin') + a.pages.map(function (p) { return sHead('adm', 'p_' + p.key, p.label); }).join('') + '</div>';
+  admSort(a).forEach(function (m) {
     var isOwner = m.admin === 'owner', isAd = !!m.admin, em = esc(m.email);
     h += '<div class="tr"><span><b>' + esc(m.name) + '</b>' + (isOwner ? '<span class="own">Owner</span>' : '') + '<br><span class="small muted">' + esc(m.role || '') + ' &middot; ' + em + '</span></span>';
     if (isOwner) h += '<span class="s13">Owner</span>';
@@ -610,11 +622,11 @@ document.addEventListener('keydown', function (e) {
   }
 }, true);
 window.addEventListener('beforeunload', function (e) {
-  if (qPending() || (S.plan && S.plan.saving)) { e.preventDefault(); e.returnValue = ''; return ''; }
+  if (qPending() || (S.plan && S.plan.saving) || (S.tf && S.tf.busy) || S.tduBusy) { e.preventDefault(); e.returnValue = ''; return ''; }
 });
 
 /* records */
-function listOf(kind) { return kind === 'raid' ? S.data.raid : kind === 'doc' ? S.data.docs : S.data.backlog; }
+function listOf(kind) { if (kind === 'test') return S.data.tests || (S.data.tests = []); if (kind === 'scen') return S.data.scenarios || (S.data.scenarios = []); return kind === 'raid' ? S.data.raid : kind === 'doc' ? S.data.docs : S.data.backlog; }
 function recOf(kind, id) { var a = listOf(kind); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
 function snapRec(kind, id) { var r = recOf(kind, id); return r ? { kind: kind, id: id, rec: JSON.parse(JSON.stringify(r)) } : null; }
 function undoSnaps(list) {
@@ -799,7 +811,7 @@ function agentAdminHtml() {
     '<p class="s13 muted" style="margin:0 0 10px">Pausing refuses the agent everywhere at once. People are not affected. The button sets the Script Property AGENT_ENABLED. The agent cannot be an Admin and never has Communications or the narrative.</p>' +
     '<h3 style="margin:0 0 6px">Agent changes <span class="small muted" style="font-weight:400">(from the Change log, newest first, the lines with Source agent)</span></h3>';
   if (!a.changes.length) return h + '<p class="s13 muted" style="margin:0">The agent has changed nothing yet.</p></section>';
-  return h + '<div class="tablebox" style="max-height:340px;overflow:auto">' + a.changes.map(function (c) {
+  return h + '<div class="tablebox" style="max-height:340px;overflow:auto"><div class="tr head s13" style="grid-template-columns:130px 130px 90px 1fr">' + sHead('ag', 'when', 'When') + sHead('ag', 'tab', 'Tab') + sHead('ag', 'id', 'ID') + sHead('ag', 'field', 'Change') + '</div>' + sSort('ag', a.changes.slice(), { when: function (c) { var n = Date.parse(c.when); return isNaN(n) ? c.when : n; }, tab: function (c) { return c.tab; }, id: function (c) { return c.id; }, field: function (c) { return c.field; } }).map(function (c) {
     return '<div class="tr s13" style="grid-template-columns:130px 130px 90px 1fr"><span class="small muted">' + esc(c.when) + '</span><span>' + esc(c.tab) + '</span><b>' + esc(c.id) + '</b><span class="ell" title="' + esc(c.old + ' to ' + c.now) + '">' + esc(c.field) + ': ' + esc(c.old) + ' &rarr; ' + esc(c.now) + '</span></div>';
   }).join('') + '</div></section>';
 }
@@ -924,16 +936,18 @@ function render() {
   }
   var openCount = S.data.raid.filter(function (r) { return r.status !== 'Closed'; }).length;
   var nav = [['overview', 'Overview'], ['backlog', 'Backlog'], ['plan', 'Schedule'], ['raid', 'RAID log (' + openCount + ')'], ['docs', 'Documents (' + S.data.docs.length + ')'], ['comms', 'Communications']];
+  var blMenu = pageLevel('testing') !== 'None'; // Testing sits under Backlog, like Status Report and RACI sit under Governance
   nav = nav.filter(function (n) { return pageLevel(n[0]) !== 'None'; });
   if (isAdmin()) nav.push(['admin', 'Admin']);
   document.getElementById('nav').innerHTML = nav.map(function (n) {
+    if (n[0] === 'backlog' && blMenu) return blBtnHtml();
     return '<button class="nav' + (S.view === n[0] ? ' on' : '') + '" data-act="go" data-v="' + n[0] + '"' + (S.view === n[0] ? ' aria-current="page"' : '') + '>' + esc(n[1]) + '</button>';
   }).join('') + '<button class="nav' + (S.view === 'raci' || S.view === 'status' || S.raciGov ? ' on' : '') + '" id="govBtn" data-act="govToggle" aria-expanded="' + !!S.raciGov + '" aria-controls="govpanel"' + (S.view === 'raci' || S.view === 'status' ? ' aria-current="page"' : '') + '>Governance<span class="chev" aria-hidden="true">&#9660;</span></button>';
   var gh = document.getElementById('govhost'); gh.innerHTML = govPanelHtml();
-  var gb = document.getElementById('govBtn');
+  var gb = document.getElementById(S.blMenu ? 'blBtn' : 'govBtn');
   if (gh.firstChild && gb) { var hr = document.querySelector('header').getBoundingClientRect(), br = gb.getBoundingClientRect(); gh.style.left = Math.max(0, br.left - hr.left) + 'px'; gh.style.top = (br.bottom - hr.top + 2) + 'px'; }
   if ((S.view === 'comms' && pageLevel('comms') === 'None') || (S.view === 'admin' && !isAdmin())) S.view = 'overview';
-  var v = { overview: vOverview, backlog: vBacklog, plan: vPlan, raid: vRaid, docs: vDocs, comms: vComms, raci: vRaci, status: vStatus, admin: vAdmin }[S.view];
+  var v = { overview: vOverview, backlog: vBacklog, plan: vPlan, raid: vRaid, docs: vDocs, comms: vComms, raci: vRaci, status: vStatus, testing: vTesting, admin: vAdmin }[S.view];
   var py = window.pageYOffset, pv = S._rv;
   var g0 = document.getElementById('gantt');
   if (g0) S.plan.scroll = [g0.scrollLeft, g0.scrollTop];
@@ -948,6 +962,8 @@ function render() {
   }
   var layer = '';
   if (S.plan.edit) layer = drawerTask();
+  else if (S.selTest) layer = drawerTest();
+  else if (S.selScen) layer = drawerScen();
   else if (S.selDoc) layer = drawerDoc();
   else if (S.sel) layer = drawerItem();
   else if (S.selRaid) layer = drawerRaid();
@@ -1096,8 +1112,9 @@ function vDocs() {
     h += '<button class="chip' + (S.docSource === x ? ' on' : '') + '" data-act="docSource" data-v="' + x + '">' + x + ' ' + n + '</button>';
   });
   h += '<button class="btn ghost" data-act="newDoc" data-w="1">+ Add document link</button></div>';
-  h += '<div class="tablebox"><div class="tr head dc"><span>Document</span><span>Stored in</span><span>Category</span><span>Linked backlog item</span><span>Owner</span><span>Added</span><span></span><span></span></div>';
+  h += '<div class="tablebox"><div class="tr head dc">' + sHead('dc', 'title', 'Document') + sHead('dc', 'src', 'Stored in') + sHead('dc', 'cat', 'Category') + sHead('dc', 'link', 'Linked backlog item') + sHead('dc', 'owner', 'Owner') + sHead('dc', 'added', 'Added') + '<span></span><span></span></div>';
   var list = d.docs.filter(function (doc) { return (S.docSource === 'All' || srcOf(doc.url) === S.docSource) && (!q || (doc.title + ' ' + doc.category + ' ' + doc.link).toLowerCase().indexOf(q) >= 0); });
+  list = sSort('dc', list, { title: function (x) { return x.title; }, src: function (x) { return srcOf(x.url); }, cat: function (x) { return x.category; }, link: function (x) { return x.link; }, owner: function (x) { return x.owner; }, added: function (x) { return x.added; } });
   list.forEach(function (doc) {
     var src = srcOf(doc.url), c = SOURCES[src];
     h += '<div class="tr dc"><button class="dtitle" data-act="openDoc" data-id="' + esc(doc.id) + '" title="Open to edit this link record"><b>' + esc(doc.title) + '</b><span class="small muted ell">' + esc(doc.url) + '</span></button>' +
@@ -1496,7 +1513,7 @@ var ACT = {
     google.script.run.withFailureHandler(function () {}).signOut(t);
     showLogin('You are signed out.');
   },
-  go: function (ds) { S.raciGov = false; if (S.pending) { toast('Accept or Cancel the schedule change first.', true); return; } if (ds.v === 'plan' && S.view !== 'plan') S.plan.scroll = null; S.view = ds.v; S.sel = null; S.selRaid = null; S.stageFilter = ''; S.plan.edit = null; if (ds.v === 'comms' && !S.comms.edited) regen(S.comms.tpl); if (ds.v === 'admin') loadAdmin(); render(); },
+  go: function (ds) { S.raciGov = false; S.blMenu = false; if (S.pending) { toast('Accept or Cancel the schedule change first.', true); return; } if (ds.v === 'plan' && S.view !== 'plan') S.plan.scroll = null; S.view = ds.v; S.sel = null; S.selRaid = null; S.selTest = null; S.selScen = null; S.stageFilter = ''; S.plan.edit = null; if (ds.v === 'comms' && !S.comms.edited) regen(S.comms.tpl); if (ds.v === 'admin') loadAdmin(); render(); },
   stage: function (ds) { S.view = 'backlog'; S.stageFilter = ds.v; S.q = ''; S.stream = 'All streams'; render(); },
   clearStage: function () { S.stageFilter = ''; render(); },
   backToBoard: function () { S.stageFilter = ''; S.view = 'overview'; render(); },
@@ -1504,7 +1521,7 @@ var ACT = {
   toggle: function (ds) { S.open[ds.id] = !S.open[ds.id]; if (S.noAdd) S.noAdd[ds.id] = false; render(); },
   openItem: function (ds) { if (!byId()[ds.id]) { toast(ds.id + ' is not in the backlog.', true); return; } S.modal = null; openBacklogAt(ds.id); render(); },
   openRaid: function (ds) { S.selRaid = ds.id; S.sel = null; S.upd = ''; render(); },
-  close: function () { S.selDoc = null; S.docDelArm = ''; S.focusOq = ''; S.sel = null; S.selRaid = null; S.upd = ''; S.plan.edit = null; S.plan.delArm = null; render(); },
+  close: function () { S.selTest = null; S.selScen = null; S.tArm = ''; S.selDoc = null; S.docDelArm = ''; S.focusOq = ''; S.sel = null; S.selRaid = null; S.upd = ''; S.plan.edit = null; S.plan.delArm = null; render(); },
   closeBg: function (ds, el, e) { if (e.target === el) ACT.close(); },
   openRaidUpd: function (ds) { S.selRaid = ds.id; S.sel = null; S.upd = ''; render(); var q = document.getElementById('upd'); if (q) q.focus(); },
   raidType: function (ds) { S.raidType = ds.v; render(); },
@@ -1947,6 +1964,54 @@ function gSortRows(g, list, ep, x) {
   });
   return keyed.map(function (k) { return k.it; });
 }
+/* Sortable headings for the other lists (v1.23.0): Documents, Issues, Scenarios, RACI, Schedule, Admin and agent changes.
+   Same click cycle and rules as the Backlog and RAID grids (ACT.gSort): ascending, descending, then clear; blanks last; ties keep the usual order.
+   Saved per person with the other view settings. Sorting changes the view only, never the sheet. */
+function sAria(g, k) { var s = gPrefs(g).sort; return s && s.k === k ? ' aria-sort="' + (s.dir === 'desc' ? 'descending' : 'ascending') + '"' : ''; }
+function sBtn(g, k, html) {
+  var s = gPrefs(g).sort, on = !!(s && s.k === k);
+  return '<button class="hsort' + (on ? ' on' : '') + '" data-act="gSort" data-g="' + g + '" data-k="' + k + '" title="Click to sort">' + html + (on ? '<span class="sa" aria-hidden="true">' + (s.dir === 'desc' ? '&#9660;' : '&#9650;') + '</span>' : '') + '</button>';
+}
+function sHead(g, k, label) { return '<span' + sAria(g, k) + '>' + sBtn(g, k, esc(label)) + '</span>'; }
+function sOn(g) { return gPrefs(g).sort; }
+function sSort(g, list, get) {
+  var s = gPrefs(g).sort; if (!s || !get[s.k]) return list;
+  var f = get[s.k], dir = s.dir === 'desc' ? -1 : 1;
+  var keyed = list.map(function (it, i) { var v = f(it); return { it: it, i: i, v: (v === '' || v == null || (typeof v === 'number' && isNaN(v))) ? null : v }; });
+  keyed.sort(function (a, b) {
+    if (a.v === null || b.v === null) { if (a.v === b.v) return a.i - b.i; return a.v === null ? 1 : -1; }
+    var r = (typeof a.v === 'number' && typeof b.v === 'number') ? a.v - b.v : String(a.v).localeCompare(String(b.v), undefined, { numeric: true, sensitivity: 'base' });
+    return r ? r * dir : a.i - b.i;
+  });
+  return keyed.map(function (k) { return k.it; });
+}
+function scenSortItems(items) {
+  var get = { id: function (s) { return s.id; }, title: function (s) { return s.title; }, stories: function (s) { return s.stories; }, owner: function (s) { return s.owner; }, status: function (s) { var i = SCEN_STATUS.indexOf(s.status); return i < 0 ? null : i; } };
+  var ids = {}, out = []; items.forEach(function (s) { ids[s.id] = 1; });
+  var tops = items.filter(function (s) { return !s.parent || !ids[s.parent]; });
+  sSort('sc', tops, get).forEach(function (p) { out.push(p); sSort('sc', items.filter(function (k) { return k.parent === p.id && k !== p; }), get).forEach(function (k) { out.push(k); }); });
+  items.forEach(function (s) { if (out.indexOf(s) < 0) out.push(s); });
+  return out;
+}
+function admSort(a) {
+  var LV = { None: 0, View: 1, Edit: 2 }, get = { name: function (m) { return m.name; }, admin: function (m) { return m.admin === 'owner' ? 0 : m.admin ? 1 : m.agent ? 3 : 2; } };
+  a.pages.forEach(function (p) { get['p_' + p.key] = function (m) { if (m.admin) return 3; var v = LV[(m.lv || {})[p.key]]; return v === undefined ? null : v; }; });
+  return sSort('adm', a.people.slice(), get);
+}
+function raciSort(rows, R) {
+  var RK = { A: 0, AR: 0.5, R: 1, C: 2, I: 3 }, get = { act: function (a) { return a.act; }, chk: function (a) { return raciOk(a) ? 1 : 0; } };
+  R.people.forEach(function (p) { get['p_' + p.key] = function (a) { var l = (a.m || {})[p.key]; return l ? (RK[l] !== undefined ? RK[l] : l) : null; }; });
+  return sSort('raci', rows, get);
+}
+function planSorted() { var s = gPrefs('plan').sort; return !!(s && !(s.k === 'wbs' && s.dir === 'asc')); }
+function planSortRows(rows) {
+  return sSort('plan', rows.slice(), {
+    wbs: function (x) { return x.wbs; }, task: function (x) { return x.t.name; }, days: function (x) { return x.d; }, start: function (x) { return x.start; }, finish: function (x) { return x.end; },
+    vs: function (x) { if (!hasBaseline()) return null; var v = parseFloat(String(baseVar(x)).replace(/<[^>]*>/g, '').replace(/[^0-9.\-]/g, '')); return isNaN(v) ? null : v; },
+    preds: function (x) { return x.t.preds.length || null; }, res: function (x) { return x.t.res.map(function (r) { return r.name; }).join(', '); }, pct: function (x) { return x.pct; }
+  });
+}
+ACT.planUnsort = function () { var p = gPrefs('plan'); p.sort = null; saveGPrefs('plan'); render(); };
 Object.assign(ACT, {
   cancelQuick: function (ds) { S.quick[ds.epic] = ''; (S.noAdd || (S.noAdd = {}))[ds.epic] = true; render(); },
   showQuick: function (ds) { if (S.noAdd) S.noAdd[ds.epic] = false; S.open[ds.epic] = true; render(); var el = document.getElementById('addq_' + ds.epic); if (el) el.focus(); },
@@ -2394,12 +2459,12 @@ function planCols() {
 }
 function colVars(cols) { return cols.map(function (x) { return '--cw-' + x[2] + ':' + x[1] + 'px'; }).join(';'); }
 function vPlan() {
-  var P = S.plan, c = P.calc, rows = c.rows, d = S.data, dw = DW[P.zoom], cols = planCols();
+  var P = S.plan, c = P.calc, allRows = c.rows, d = S.data, dw = DW[P.zoom], cols = planCols(), pSorted = planSorted(), rows = pSorted ? planSortRows(allRows) : allRows;
   var LW = cols.reduce(function (a, x) { return a + x[1]; }, 0);
   var h = '<button class="zbar zb2" data-act="togToolbar" aria-expanded="' + !P.tbMin + '" aria-label="Hide or show the toolbar" title="Hide or show the toolbar"></button>' + (P.tbMin ? '' : '<div class="toolbar">' +
     '<button class="btn" data-act="planAdd" data-w="1">+ Task</button><button class="btn" data-act="planAdd" data-ms="1" data-w="1">+ Milestone</button>' +
-    '<button class="btn sm" data-act="planIndent" data-v="1" data-w="1" title="Indent (make a subtask)">Indent &rarr;</button><button class="btn sm" data-act="planIndent" data-v="-1" data-w="1" title="Outdent">&larr; Outdent</button>' +
-    '<button class="btn sm" data-act="planMove" data-v="-1" data-w="1" aria-label="Move up">&uarr;</button><button class="btn sm" data-act="planMove" data-v="1" data-w="1" aria-label="Move down">&darr;</button>' +
+    '<button class="btn sm" data-act="planIndent" data-v="1" data-w="1"' + (pSorted ? ' disabled' : '') + ' title="Indent (make a subtask)">Indent &rarr;</button><button class="btn sm" data-act="planIndent" data-v="-1" data-w="1"' + (pSorted ? ' disabled' : '') + ' title="Outdent">&larr; Outdent</button>' +
+    '<button class="btn sm" data-act="planMove" data-v="-1" data-w="1"' + (pSorted ? ' disabled' : '') + ' aria-label="Move up">&uarr;</button><button class="btn sm" data-act="planMove" data-v="1" data-w="1"' + (pSorted ? ' disabled' : '') + ' aria-label="Move down">&darr;</button>' +
     '<button class="btn sm" data-act="planDelete" data-w="1">' + (P.delArm && P.delArm === P.sel ? 'Confirm delete' : 'Delete') + '</button>' +
     '<span class="grow"></span>' +
     '<button class="chip cp' + (P.crit ? ' on' : '') + '" data-act="planCrit" aria-pressed="' + !!P.crit + '" title="Highlight tasks with no float">Critical path</button>' +
@@ -2410,6 +2475,7 @@ function vPlan() {
     'Working week Mon to Thu, 8 hours a day.' + (hasBaseline() ? ' <b style="color:var(--ink)">Baseline ' + d.baseline.n + '</b> set ' + esc(d.baseline.at) + ' by ' + esc(d.baseline.by) + ': ' + esc(d.baseline.note) + '.' : ' No baseline set yet.') + (calExtra() ? ' ' + calExtra() + ' extra non-working day' + (calExtra() === 1 ? '' : 's') + ' set.' : '') + (over ? ' <b style="color:var(--red)">' + over + ' task' + (over === 1 ? ' has' : 's have') + ' an over-allocated resource.</b>' : '') +
     (P.crit ? ' <b style="color:#5B2E91">' + c.critN + ' task' + (c.critN === 1 ? '' : 's') + ' on the critical path</b> (no float before the last linked task, ' + fmt(c.cpEnd) + ').' : '') +
     ' Click a cell to edit it; click the WBS number for scope and notes. Drag a bar\'s right end to change its length.</div>';
+  if (pSorted) h += '<div class="banner" role="status"><b class="grow s13">Sorted view. Drag, indent and move are off until you go back to plan order. WBS numbers and links are unchanged.</b><button class="btn sm primary" data-act="planUnsort">Back to plan order</button></div>';
   if (c.err) h += '<div class="ibanner late"><b class="s13">' + esc(c.err) + ' Fix the links in the task editor.</b></div>';
   if (S.impact) h += impactBox(S.impact, { max: 6 });
   h += agentSetsCard();
@@ -2439,7 +2505,7 @@ function vPlan() {
   }
   shade += '<div class="today" style="left:' + X(d.today) + 'px" title="Today"></div>';
   h += '<div class="gantt" id="gantt" style="' + colVars(cols) + '"><div class="gwrap" style="width:' + (LW + TW) + 'px" data-tw="' + TW + '">';
-  h += '<div class="ghead"><div class="gl" style="width:' + LW + 'px">' + cols.map(function (x) { return '<span class="gh" style="width:var(--cw-' + x[2] + ')">' + x[0] + '<i class="colrz" data-col="' + x[2] + '" title="Drag to resize. Double-click to reset." aria-hidden="true"></i></span>'; }).join('') + '</div>' +
+  h += '<div class="ghead"><div class="gl" style="width:' + LW + 'px">' + cols.map(function (x) { return '<span class="gh" style="width:var(--cw-' + x[2] + ')"' + sAria('plan', x[2]) + '>' + sBtn('plan', x[2], esc(x[0])) + '<i class="colrz" data-col="' + x[2] + '" title="Drag to resize. Double-click to reset." aria-hidden="true"></i></span>'; }).join('') + '</div>' +
     '<div class="gt" style="width:' + TW + 'px">' + top + bot + '</div></div>';
   h += '<div class="gbody" style="height:' + rows.length * RH + 'px"><div class="gshade" style="left:' + LW + 'px;width:' + TW + 'px">' + shade + '</div>';
   // links
@@ -2457,7 +2523,7 @@ function vPlan() {
       var fromStart = p.type.charAt(0) === 'S', toStart = p.type.charAt(1) === 'S';
       var px = fromStart ? a.l : a.r, sx = toStart ? b.l : b.r, step = fromStart ? -10 : 10;
       var mid = toStart ? Math.min(px + step, sx - 10) : Math.max(px + step, sx + 10);
-      var pr0 = rows[c.idx[p.id]], cp = P.crit && x.crit && pr0 && pr0.crit;
+      var pr0 = allRows[c.idx[p.id]], cp = P.crit && x.crit && pr0 && pr0.crit;
       paths += '<path d="M' + px + ',' + a.y + ' H' + mid + ' V' + b.y + ' H' + sx + '"' + (cp ? ' stroke="#5B2E91" stroke-width="2" marker-end="url(#arrc)"' : ' marker-end="url(#arr)"') + '/>';
     });
   });
@@ -2472,7 +2538,7 @@ function vPlan() {
       return '<span class="c ce" style="width:var(--cw-' + k + ')"><input class="cin" type="' + (type || 'text') + '" id="pc_' + f + '_' + x.id + '" value="' + esc(val) + '" data-change="planCell" data-f="' + f + '" data-id="' + x.id + '" aria-label="' + esc(label + ' for ' + x.wbs + ' ' + t.name) + '"' + (extra || '') + '></span>';
     };
     var ro = function (k, v, title) { return '<span class="c" style="width:var(--cw-' + k + ')"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + v + '</span>'; };
-    var cells = '<span class="c" style="width:var(--cw-wbs)"><span class="grip" data-grip="' + x.id + '" title="Drag to reorder" aria-hidden="true">&#8942;&#8942;</span><button class="link wbsb" data-act="planEdit" data-id="' + x.id + '" title="Open details: scope, links and notes">' + x.wbs + '</button></span>' +
+    var cells = '<span class="c" style="width:var(--cw-wbs)">' + (pSorted ? '' : '<span class="grip" data-grip="' + x.id + '" title="Drag to reorder" aria-hidden="true">&#8942;&#8942;</span>') + '<button class="link wbsb" data-act="planEdit" data-id="' + x.id + '" title="Open details: scope, links and notes">' + x.wbs + '</button></span>' +
       '<span class="c nm" style="width:var(--cw-task);padding-left:' + ((x.level - 1) * 14 + 2) + 'px">' + (x.ms ? '<span aria-hidden="true">&#9670;</span>' : '') +
       '<input class="cin" type="text" id="pc_name_' + x.id + '" value="' + esc(t.name) + '" title="' + esc(t.name) + '" data-change="planCell" data-f="name" data-id="' + x.id + '" aria-label="Task name for ' + x.wbs + '" style="font-weight:' + (x.sum ? 700 : 500) + ';flex:1;min-width:0">' +
       (t.cal ? ' <span class="muted" title="Works through non-working days" style="font-size:11px;white-space:nowrap">&#9874; works through closures</span>' : '') +
@@ -2480,7 +2546,7 @@ function vPlan() {
       (ag ? '<span class="agbadge" title="' + agt + '">Agent change</span>' : '') +
       (imp && (imp.dF || imp.dS) ? '<span class="delta ' + tone + '">' + shortSigned(imp.dF || imp.dS) + '</span>' : '') + '</span>';
     if (!P.compact) {
-      var predTxt = t.preds.map(function (p) { var pr = rows[idx[p.id]]; var l = parseInt(p.lag, 10) || 0; return (pr ? pr.wbs : '?') + (p.type !== 'FS' || l ? p.type : '') + (l ? (l > 0 ? '+' : '') + l + 'd' : ''); }).join(', ');
+      var predTxt = t.preds.map(function (p) { var pr = allRows[idx[p.id]]; var l = parseInt(p.lag, 10) || 0; return (pr ? pr.wbs : '?') + (p.type !== 'FS' || l ? p.type : '') + (l ? (l > 0 ? '+' : '') + l + 'd' : ''); }).join(', ');
       var resTxt = t.res.map(function (r) { return r.name + (+r.alloc !== 100 ? ' ' + r.alloc + '%' : ''); }).join(', ');
       var canStart = !x.sum && t.preds.length === 0 && x.pct === 0;
       if (x.sum) cells += ro('days', x.d + 'd') + ro('start', fmt(x.start)) + ro('finish', fmt(x.end)) + (hasBaseline() ? ro('vs', baseVar(x)) : '') + ro('preds', '') + ro('res', '');
@@ -2907,6 +2973,7 @@ document.addEventListener('pointerup', function () {
 document.addEventListener('pointercancel', function () { if (ROWDRAG) { ROWDRAG = null; rowDragEnd(); } });
 document.addEventListener('click', function (e) {
   if (S.raciGov && e.target.closest && !e.target.closest('#govBtn') && !e.target.closest('#govpanel')) { S.raciGov = false; render(); }
+  if (S.blMenu && e.target.closest && !e.target.closest('#blBtn') && !e.target.closest('#blpanel')) { S.blMenu = false; render(); }
   if (e.target.closest && e.target.closest('.grip')) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 /* column resizing (widths kept per viewer in this browser) */
@@ -3009,6 +3076,7 @@ document.addEventListener('input', function (e) {
   if (el.dataset.bind === 'comms.body' || el.dataset.bind === 'comms.subject') S.comms.edited = true;
   if (el.dataset.bind === 'baseForm.note') { var bs = document.querySelector('[data-act=baseSet]'); if (bs) { bs.disabled = baseBusy() || !el.value.trim(); if (S.baseForm) { S.baseForm.arm = false; bs.textContent = 'Set baseline ' + (S.data.baseline.n + 1); } } }
   if (el.dataset.bind === 'agentRev.note') { var ag = document.getElementById('agGo'); if (ag && S.agentRev) ag.disabled = S.agentRev.d === 'reject' && !el.value.trim(); }
+  if (/^tf\./.test(el.dataset.bind)) tSync();
   if (el.dataset.live !== undefined) render();
 });
 document.addEventListener('change', function (e) {
@@ -3027,8 +3095,8 @@ document.addEventListener('focusout', function (e) {
   if (el.classList && el.classList.contains('cin') && el.dataset.iso !== undefined && el.type === 'date' && el.value === el.dataset.iso) { el.type = 'text'; el.value = fmt(el.dataset.iso); }
 });
 document.addEventListener('keydown', function (e) {
-  if (e.key === 'Escape' && S.pending && S.data && !S.modal && !S.sel && !S.selRaid && !S.selDoc && !S.plan.edit) { ACT.impCancel(); return; }
-  if (e.key === 'Escape') { if (S.modal) ACT.closeModal(); else if (S.sel || S.selRaid || S.selDoc || S.plan.edit) ACT.close(); }
+  if (e.key === 'Escape' && S.pending && S.data && !S.modal && !S.sel && !S.selRaid && !S.selDoc && !S.selTest && !S.plan.edit) { ACT.impCancel(); return; }
+  if (e.key === 'Escape') { if (S.modal) ACT.closeModal(); else if (S.sel || S.selRaid || S.selDoc || S.selTest || S.selScen || S.plan.edit) ACT.close(); }
 });
 
 
@@ -3037,7 +3105,7 @@ var RACI_CYCLE = ['', 'R', 'A', 'AR', 'C', 'I'];
 var RACI_LABEL = { R: 'R', A: 'A', AR: 'A/R', C: 'C', I: 'I' };
 var RACI_HELP = { R: 'Responsible: does the work', A: 'Accountable: signs it off (one per line)', AR: 'Accountable and does the work', C: 'Consulted: asked before', I: 'Informed: told after' };
 S.raci = { focus: '', area: 'All areas', editP: '', editX: '', arm: '', addLink: '', pending: 0 };
-S.raciGov = false;
+S.raciGov = false; S.blMenu = false;
 
 function raciOk(a) {
   var ls = Object.keys(a.m || {}).map(function (k) { return a.m[k]; });
@@ -3064,8 +3132,18 @@ function raciCall(fn, args, after) {
 }
 function raciFail() { S.raci.pending = 0; }
 
+function blBtnHtml() {
+  var on = S.view === 'backlog' || S.view === 'testing';
+  return '<button class="nav' + (on || S.blMenu ? ' on' : '') + '" id="blBtn" data-act="blToggle" aria-expanded="' + !!S.blMenu + '" aria-controls="blpanel"' + (on ? ' aria-current="page"' : '') + '>Backlog<span class="chev" aria-hidden="true">&#9660;</span></button>';
+}
+function blPanelHtml() {
+  var n = (S.data.tests || []).filter(tOpen).length;
+  return '<div class="gov" id="blpanel" role="region" aria-label="Backlog"><button class="govopt' + (S.view === 'backlog' ? ' on' : '') + '" data-act="go" data-v="backlog">Epics and Stories</button><button class="govopt' + (S.view === 'testing' ? ' on' : '') + '" data-act="go" data-v="testing">Testing (' + n + ')</button></div>';
+}
 function govPanelHtml() {
-  if (!S.raciGov || !S.data) return '';
+  if (!S.data) return '';
+  if (S.blMenu && !S.raciGov) return blPanelHtml();
+  if (!S.raciGov) return '';
   return '<div class="gov" id="govpanel" role="region" aria-label="Governance"><button class="govopt' + (S.view === 'status' ? ' on' : '') + '" data-act="openStatus">Status Report</button><button class="govopt' + (S.view === 'raci' ? ' on' : '') + '" data-act="openRaci">RACI</button></div>';
 }
 
@@ -3123,12 +3201,12 @@ function vRaci() {
     (f.focus ? '<button class="btn sm" data-act="raciFocus" data-k="">Clear focus</button>' : '') +
     (ro ? '' : (f.newArea ? '<input id="raciNewArea" maxlength="80" placeholder="New area name, then Enter" data-change="raciNewArea" style="min-width:240px" aria-label="New area name"> <button class="btn sm" data-act="raciAddArea">Cancel</button>' : '<button class="btn sm ghost" data-act="raciAddArea">+ Add area</button>')) + '</div>';
   // matrix
-  h += '<div class="rwrap"><table class="rt"><thead><tr><th class="rfirst">Activity</th>';
-  R.people.forEach(function (p) { h += '<th class="rph' + (f.focus && f.focus !== p.key ? ' dim' : '') + '" title="' + esc(p.r) + '">' + esc(p.n) + (p.gap ? ' <span class="rwarn">!</span>' : '') + '</th>'; });
-  h += '<th class="rchk">Check</th></tr></thead><tbody>';
+  h += '<div class="rwrap"><table class="rt"><thead><tr><th class="rfirst"' + sAria('raci', 'act') + '>' + sBtn('raci', 'act', 'Activity') + '</th>';
+  R.people.forEach(function (p) { h += '<th class="rph' + (f.focus && f.focus !== p.key ? ' dim' : '') + '" title="' + esc(p.r) + '"' + sAria('raci', 'p_' + p.key) + '>' + sBtn('raci', 'p_' + p.key, esc(p.n)) + (p.gap ? ' <span class="rwarn">!</span>' : '') + '</th>'; });
+  h += '<th class="rchk"' + sAria('raci', 'chk') + '>' + sBtn('raci', 'chk', 'Check') + '</th></tr></thead><tbody>';
   var shown = areas.filter(function (a) { return f.area === 'All areas' || f.area === a; });
   shown.forEach(function (area) {
-    var rows = R.activities.filter(function (a) { return a.area === area; });
+    var rows = raciSort(R.activities.filter(function (a) { return a.area === area; }), R);
     h += '<tr class="rarea"><td colspan="' + (R.people.length + 2) + '">';
     if (ro) h += '<b>' + esc(area) + '</b>';
     else h += '<input class="rain" value="' + esc(area) + '" maxlength="80" data-change="raciRenameArea" data-old="' + esc(area) + '" aria-label="Area name"> <button class="btn sm" data-act="raciDelArea" data-area="' + esc(area) + '">' + (f.arm === 'area:' + area ? 'Sure? Delete ' + rows.length + ' lines' : 'Delete area') + '</button>';
@@ -3166,7 +3244,8 @@ function raciPointForm(x) {
 }
 
 /* RACI actions */
-ACT.govToggle = function () { S.raciGov = !S.raciGov; render(); };
+ACT.govToggle = function () { S.raciGov = !S.raciGov; S.blMenu = false; render(); };
+ACT.blToggle = function () { S.blMenu = !S.blMenu; S.raciGov = false; render(); };
 ACT.openRaci = function () { if (S.pending) { toast('Accept or Cancel the schedule change first.', true); return; } S.view = 'raci'; S.sel = null; S.selRaid = null; S.raciGov = false; render(); window.scrollTo(0, 0); };
 ACT.raciFocus = function (ds) { S.raci.focus = S.raci.focus === ds.k ? '' : ds.k; render(); };
 ACT.raciEditP = function (ds) { S.raci.editP = ds.k; S.raci.arm = ''; render(); var e = document.getElementById('rp_n'); if (e) e.focus(); };
@@ -3260,6 +3339,7 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('rtin')) { e.preventDefault(); e.target.blur(); return; }
   if (e.key !== 'Escape' || !S.data) return;
   if (S.raciGov) { S.raciGov = false; render(); var b = document.getElementById('govBtn'); if (b) b.focus(); }
+  else if (S.blMenu) { S.blMenu = false; render(); var b2 = document.getElementById('blBtn'); if (b2) b2.focus(); }
   else if (S.view === 'raci' && (S.raci.addLink || S.raci.newArea)) { S.raci.addLink = ''; S.raci.newArea = false; render(); }
 });
 
@@ -3574,7 +3654,7 @@ function applyDeepLink() {
 }
 
 function signedIn(d) {
-  applyData(d); S.view = 'overview'; S.selDoc = null; S.sel = null; S.selRaid = null; S.modal = null; S.plan.edit = null; S.impact = null;
+  applyData(d); S.view = 'overview'; S.selTest = null; S.selDoc = null; S.sel = null; S.selRaid = null; S.modal = null; S.plan.edit = null; S.impact = null;
   document.getElementById('newRaidBtn').hidden = false;
   initComms(); render(); applyDeepLink();
 }
@@ -3629,6 +3709,462 @@ function start() {
     .getData(getToken());
 }
 window.addEventListener('error', function (e) { if (!S.data) showFatal('The page hit an error while loading', e.error || e.message); });
+/* ================= Testing page (v1.21.0): report issues with files, list them, add updates, manage status ================= */
+var T_ENVS = ['Test system', 'Live system', 'Mock or prototype', 'Delivery Tracker', 'Other'];
+var T_TYPES = ['Bug', 'Wrong result', 'Missing feature', 'Change request', 'Question'];
+var T_SEV = ['Critical', 'High', 'Medium', 'Low'];
+var T_STATUS = ['New', 'Triaged', 'In progress', 'Needs info', 'Ready to retest', 'Closed', 'Rejected'];
+var T_SEV_C = { Critical: { bg: '#B42318', fg: '#FFFFFF' }, High: { bg: '#FBE3D5', fg: '#8F3A0B' }, Medium: { bg: '#FBEFD3', fg: '#7A4E00' }, Low: { bg: '#ECECEA', fg: '#45454B' } };
+var T_STAT_C = { 'New': { bg: '#E1ECFA', fg: '#1C4A86' }, 'Triaged': { bg: '#ECE6F7', fg: '#523A88' }, 'In progress': { bg: '#FBEFD3', fg: '#7A4E00' }, 'Needs info': { bg: '#FBE3D5', fg: '#8F3A0B' }, 'Ready to retest': { bg: '#DCEFE3', fg: '#1E5E36' }, 'Closed': { bg: '#ECECEA', fg: '#45454B' }, 'Rejected': { bg: '#ECECEA', fg: '#45454B' } };
+var T_FILE_MAX = 25 * 1024 * 1024, T_FILES_MAX = 10;
+var T_EXT = { png: 1, jpg: 1, jpeg: 1, gif: 1, webp: 1, heic: 1, bmp: 1, mp4: 1, mov: 1, webm: 1, m4v: 1, avi: 1, mkv: 1, pdf: 1, txt: 1, log: 1, csv: 1, json: 1, docx: 1, xlsx: 1 };
+var T_IMG = { png: 1, jpg: 1, jpeg: 1, gif: 1, webp: 1, bmp: 1 };
+var T_ACCEPT = 'image/*,video/*,.pdf,.txt,.log,.csv,.json,.docx,.xlsx';
+var T_KEY = { 'Title': 'title', 'Environment': 'env', 'Area': 'area', 'Test case': 'tcase', 'Type': 'type', 'Severity': 'severity', 'Steps': 'steps', 'Expected': 'expected', 'Actual': 'actual',
+  'Related item ID': 'link', 'Browser or device': 'device', 'Status': 'status', 'Assigned to': 'assignee', 'Resolution': 'resolution' };
+function tBlank() { return { title: '', env: 'Test system', type: 'Bug', severity: 'Medium', area: '', tcase: '', steps: '', expected: '', actual: '', link: '', device: '', files: [], busy: false, doneId: '', msg: '', arm: false }; }
+S.tsub = 'report'; S.tf = tBlank(); S.tsr = { q: '' }; S.tfilter = 'Open'; S.selTest = null; S.tupd = ''; S.tArm = ''; S.tdu = []; S.tduBusy = false;
+
+function tOpen(t) { return t.status !== 'Closed' && t.status !== 'Rejected'; }
+function tRec(id) { var a = (S.data && S.data.tests) || []; for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+function tPill(map, k) { var c = map[k] || { bg: '#ECECEA', fg: '#45454B' }; return '<span class="pill" style="background:' + c.bg + ';color:' + c.fg + '">' + esc(k) + '</span>'; }
+function tSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+function tFileUrl(id) { return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view'; }
+function tThumb(id) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w400'; }
+function tExt(name) { var m = /\.([A-Za-z0-9]{1,5})$/.exec(name || ''); return m ? m[1].toLowerCase() : ''; }
+function tCheckFile(file) {
+  if (!T_EXT[tExt(file.name)]) return 'that file type is not allowed (use an image, a video, a PDF, or a txt, log, csv, json, docx or xlsx file)';
+  if (!file.size) return 'the file is empty';
+  if (file.size > T_FILE_MAX) return 'it is over 25 MB (paste a link to it in an update instead)';
+  return '';
+}
+function tFormOk() { var f = S.tf; return !!(f.title.trim() && f.expected.trim() && f.actual.trim()); }
+function tHint() {
+  var f = S.tf, n = f.files.length;
+  if (!f.title.trim()) return 'Add a title to submit.';
+  if (!f.expected.trim()) return 'Say what you expected to submit.';
+  if (!f.actual.trim()) return 'Say what happened to submit.';
+  return 'Saves a new row in the Test issues tab' + (n ? ' and uploads ' + n + (n === 1 ? ' file' : ' files') + ' to Google Drive.' : '.');
+}
+function tSync() {
+  var b = document.getElementById('tSubmit'); if (!b) return;
+  b.disabled = !tFormOk() || S.tf.busy || !canEdit('testing');
+  var h = document.getElementById('tHint'); if (h) h.textContent = tHint();
+}
+function tRevoke(x) { if (x && x.url) { try { URL.revokeObjectURL(x.url); } catch (e) {} x.url = ''; } }
+
+/* server call for uploads and the two-step report: shows no spinner of its own, the page shows the progress */
+function gs(fn, args, ok, fail) {
+  if (blockedFn(fn, args)) { fail('You can view Testing but not change it.'); return; }
+  google.script.run
+    .withSuccessHandler(function (res) { ok(res); })
+    .withFailureHandler(function (err) {
+      if (isAuthErr(err)) { setToken(''); showLogin('Your sign-in has ended. Please sign in again.'); return; }
+      fail(String((err && err.message) || err).replace(/^\s*Error:\s*/, '').replace(/^.*?(NOACCESS|CHANGED|CONFLICT):\s*/, ''));
+    })[fn].apply(null, [getToken()].concat(args || []));
+}
+
+/* ---------- uploads: one file at a time, in 3 MB pieces ---------- */
+function tUploadOne(x, id, done) {
+  x.state = 'up'; x.pct = 0; x.err = ''; render();
+  var finished = false;
+  function end() { if (!finished) { finished = true; done(); } }
+  function fail(msg) { x.state = 'err'; x.err = msg; render(); end(); }
+  gs('startTestUpload', [id, x.name, x.file.size], function (s) {
+    var chunk = s.chunk, total = x.file.size, n = Math.ceil(total / chunk), idx = 0;
+    function piece(tries) {
+      var off = idx * chunk, stop = Math.min(off + chunk, total), rd = new FileReader();
+      rd.onerror = function () { fail('The file could not be read. Add it again.'); };
+      rd.onload = function () {
+        var b64 = String(rd.result).replace(/^data:[^,]*,/, '');
+        gs('sendTestChunk', [s.uploadId, idx, b64], function (r) {
+          x.pct = Math.round(stop * 100 / total);
+          if (r && r.done) { patchRecs(r); x.state = 'done'; x.pct = 100; render(); end(); return; }
+          idx++;
+          if (idx >= n) { fail('Google Drive did not confirm the file. Check the issue before adding it again.'); return; }
+          render(); piece(0);
+        }, function (msg) {
+          if (tries < 2 && !/Add the file again|expired|out of order|NOACCESS|not allowed/.test(msg)) { setTimeout(function () { piece(tries + 1); }, 800 * (tries + 1)); return; }
+          fail(msg);
+        });
+      };
+      rd.readAsDataURL(x.file.slice(off, stop));
+    }
+    piece(0);
+  }, fail);
+}
+function tUploadAll(f, id, done) {
+  var list = f.files.filter(function (x) { return x.state === 'ready' || x.state === 'err'; }), i = 0;
+  (function next() { if (i >= list.length) { done(); return; } tUploadOne(list[i++], id, next); })();
+}
+function tDrawerUpload() {
+  if (S.tduBusy) return;
+  var x = S.tdu.filter(function (y) { return y.state === 'ready'; })[0]; if (!x) return;
+  S.tduBusy = true;
+  tUploadOne(x, x.issue, function () {
+    S.tduBusy = false;
+    if (x.state === 'done') { tRevoke(x); S.tdu.splice(S.tdu.indexOf(x), 1); }
+    render(); tDrawerUpload();
+  });
+}
+function tAddFiles(files) {
+  var drawer = !!S.selTest, f = S.tf;
+  if (!S.data || (!drawer && (S.tsub !== 'report' || f.busy || f.doneId))) return;
+  if (!canEdit('testing')) { toast('You can view Testing but not change it. Ask the Admin if you need to.', true); return; }
+  var have = drawer ? ((tRec(S.selTest) || { files: [] }).files.length + S.tdu.filter(function (y) { return y.issue === S.selTest; }).length) : f.files.length;
+  Array.prototype.forEach.call(files || [], function (file) {
+    var err = tCheckFile(file);
+    if (!err && have >= T_FILES_MAX) err = 'an issue can have ' + T_FILES_MAX + ' files at most';
+    if (err) { toast(file.name + ': ' + err + '.', true); return; }
+    have++;
+    var x = { file: file, name: file.name, size: file.size, url: T_IMG[tExt(file.name)] ? URL.createObjectURL(file) : '', state: 'ready', pct: 0, err: '', issue: drawer ? S.selTest : '' };
+    if (drawer) S.tdu.push(x); else f.files.push(x);
+  });
+  render();
+  if (drawer) tDrawerUpload();
+}
+document.addEventListener('paste', function (e) {
+  if (!S.data || S.view !== 'testing') return;
+  var cd = e.clipboardData; if (!cd || !cd.files || !cd.files.length) return;
+  var imgs = Array.prototype.filter.call(cd.files, function (f) { return /^image\//.test(f.type); }); if (!imgs.length) return;
+  e.preventDefault();
+  var stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+  tAddFiles(imgs.map(function (f, i) { var ext = (f.type.split('/')[1] || 'png').replace('jpeg', 'jpg'); try { return new File([f], 'pasted-image-' + stamp + (i ? '-' + (i + 1) : '') + '.' + ext, { type: f.type }); } catch (x) { return f; } }));
+});
+document.addEventListener('dragover', function (e) { if (S.data && S.view === 'testing' && e.target.closest && e.target.closest('.dz')) e.preventDefault(); });
+document.addEventListener('drop', function (e) {
+  if (!S.data || S.view !== 'testing' || !(e.target.closest && e.target.closest('.dz'))) return;
+  e.preventDefault(); tAddFiles(e.dataTransfer && e.dataTransfer.files);
+});
+
+/* ---------- the page ---------- */
+function vTesting() {
+  var tests = S.data.tests || [], open = tests.filter(tOpen).length;
+  return '<div class="toolbar"><button class="chip' + (S.tsub === 'report' ? ' on' : '') + '" data-act="testTab" data-v="report">Report an issue</button>' +
+    '<button class="chip' + (S.tsub === 'list' ? ' on' : '') + '" data-act="testTab" data-v="list">Issues ' + tests.length + ' (' + open + ' open)</button>' +
+    '<button class="chip' + (S.tsub === 'scenarios' ? ' on' : '') + '" data-act="testTab" data-v="scenarios">Scenarios ' + (S.data.scenarios || []).length + '</button></div>' +
+    (S.tsub === 'scenarios' ? vScen() : S.tsub === 'list' ? tList() : tReport());
+}
+
+function tFileRow(x, i, where) {
+  var st = x.state, h = '<div class="tup">' + (x.url ? '<img src="' + esc(x.url) + '" alt="">' : '<span class="tico" style="width:40px;height:40px;font-size:10px">' + esc((tExt(x.name) || 'file').toUpperCase()) + '</span>') +
+    '<span class="m"><span class="s13 ell"><b>' + esc(x.name) + '</b> <span class="muted">' + esc(tSize(x.size)) + '</span></span>';
+  if (st === 'up') h += '<span class="pbar" role="progressbar" aria-valuenow="' + x.pct + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + x.pct + '%"></i></span><span class="small muted">Uploading ' + x.pct + '%</span>';
+  else if (st === 'done') h += '<span class="small" style="color:var(--green);font-weight:600">Attached</span>';
+  else if (st === 'err') h += '<span class="small" style="color:var(--red)">' + esc(x.err) + '</span>';
+  else h += '<span class="small muted">Ready</span>';
+  h += '</span>';
+  if (st === 'err') h += '<button class="btn sm" data-act="' + (where === 'f' ? 'testRetry' : 'testRetryFile') + '" data-i="' + i + '" data-w="1">Retry</button>';
+  if (st === 'ready' || (st === 'err' && !S.tf.doneId && where === 'f')) h += '<button class="iconbtn" data-act="testRemoveFile" data-i="' + i + '" data-where="' + where + '" aria-label="Remove ' + esc(x.name) + '" title="Remove">' + closeIcon() + '</button>';
+  return h + '</div>';
+}
+
+function tReport() {
+  var f = S.tf, d = S.data, mods = {}, dis = f.busy ? ' disabled' : '';
+  if (f.doneId) return tDone();
+  d.backlog.forEach(function (b) { if (b.module) mods[b.module] = 1; });
+  var h = '<div class="card" style="max-width:860px"><h2 style="font-size:18px;margin:0 0 4px">Report an issue</h2>' +
+    '<p class="s13 muted" style="margin:0 0 14px">One issue per report. Say what you did, what you expected and what happened. A screenshot or a short screen recording helps a lot.</p>' +
+    '<div style="display:flex;flex-direction:column;gap:12px">' +
+    '<label class="f">Title <span class="muted" style="font-weight:400">(required)</span><input id="tf_title" type="text" maxlength="200" value="' + esc(f.title) + '" data-bind="tf.title" placeholder="Short, plain description, e.g. Quote total is 100 not 120"' + dis + '></label>' +
+    '<div class="grid2"><label class="f">Where<select id="tf_env" data-bind="tf.env"' + dis + '>' + options(T_ENVS, f.env) + '</select></label>' +
+    '<label class="f">Type<select id="tf_type" data-bind="tf.type"' + dis + '>' + options(T_TYPES, f.type) + '</select></label>' +
+    '<label class="f">How serious<select id="tf_sev" data-bind="tf.severity"' + dis + '>' + options(T_SEV, f.severity) + '</select></label></div>' +
+    '<p class="small muted" style="margin:-4px 0 0"><b>Critical</b>: cannot carry on, or data is wrong. <b>High</b>: a main task fails. <b>Medium</b>: there is a workaround. <b>Low</b>: cosmetic or minor.</p>' +
+    '<div class="grid2"><label class="f">Area or module<input id="tf_area" type="text" list="tmods" maxlength="80" value="' + esc(f.area) + '" data-bind="tf.area" placeholder="e.g. Sales, Planning"' + dis + '><datalist id="tmods">' + Object.keys(mods).map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist></label>' +
+    '<label class="f">Test case<input id="tf_tcase" type="text" maxlength="80" value="' + esc(f.tcase) + '" data-bind="tf.tcase" placeholder="Pick a scenario, e.g. TS-04"' + dis + ' list="tscen"><datalist id="tscen">' + scenOpts() + '</datalist></label></div>' +
+    '<label class="f">Steps to reproduce <span class="muted" style="font-weight:400">(what you clicked, in order)</span><textarea id="tf_steps" rows="4" maxlength="3000" data-bind="tf.steps" placeholder="1. Open the record&#10;2. Change a field ...&#10;3. Press Save"' + dis + '>' + esc(f.steps) + '</textarea></label>' +
+    '<label class="f">What you expected <span class="muted" style="font-weight:400">(required)</span><textarea id="tf_exp" rows="3" maxlength="1500" data-bind="tf.expected"' + dis + '>' + esc(f.expected) + '</textarea></label>' +
+    '<label class="f">What happened instead <span class="muted" style="font-weight:400">(required)</span><textarea id="tf_act" rows="3" maxlength="1500" data-bind="tf.actual"' + dis + '>' + esc(f.actual) + '</textarea></label>' +
+    '<div class="grid2"><label class="f">Related backlog item <span class="muted" style="font-weight:400">(optional)</span><input id="tf_link" type="text" list="blids" value="' + esc(f.link) + '" data-bind="tf.link" placeholder="e.g. E03-S2"' + dis + '></label>' +
+    '<label class="f">Browser or device <span class="muted" style="font-weight:400">(optional)</span><input id="tf_dev" type="text" maxlength="100" value="' + esc(f.device) + '" data-bind="tf.device" placeholder="e.g. Chrome on laptop, phone on site"' + dis + '></label></div>' +
+    '<div class="dz" id="tdz"><div class="s13"><b>Attach files</b> <span class="muted">Images and videos, up to 25 MB each, 10 files. Drop them here, paste a screenshot, or </span>' +
+    '<label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Choose files<input type="file" multiple accept="' + T_ACCEPT + '" data-change="testPick" style="display:none"' + dis + '></label></div>' +
+    f.files.map(function (x, i) { return tFileRow(x, i, 'f'); }).join('') +
+    '<span class="small muted">Files go to a Google Drive folder. Anyone with the link can open them, so do not attach anything private.</span></div>' +
+    (f.msg ? '<div class="vonly" role="alert" style="border-color:var(--red);color:var(--red)">' + esc(f.msg) + '</div>' : '') +
+    '</div><div class="foot" style="margin-top:14px"><span class="hint" id="tHint">' + esc(tHint()) + '</span>' +
+    '<button class="btn" data-act="testReset" data-w="1"' + dis + '>' + (f.arm ? 'Click again to clear' : 'Clear') + '</button>' +
+    '<button class="btn primary" id="tSubmit" data-act="testSubmit" data-w="1"' + (tFormOk() && !f.busy ? '' : ' disabled') + '>' + (f.busy ? 'Submitting...' : 'Submit issue') + '</button></div></div>';
+  return h;
+}
+
+function tDone() {
+  var f = S.tf, up = f.files.some(function (x) { return x.state === 'up' || x.state === 'ready'; }), bad = f.files.some(function (x) { return x.state === 'err'; });
+  return '<div class="card" style="max-width:860px"><h2 style="font-size:18px;margin:0 0 6px">' + (up ? 'Reported as ' : 'Thank you. Reported as ') + esc(f.doneId) + '</h2>' +
+    '<p class="s13 muted" style="margin:0 0 10px">' + (up ? 'Uploading your files. Please keep this page open until they are finished.' : bad ? 'The issue is saved, but a file did not upload. Retry it here, or add it later from the issue.' : 'The team can see it in the Issues list.') + '</p>' +
+    (f.files.length ? '<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">' + f.files.map(function (x, i) { return tFileRow(x, i, 'f'); }).join('') + '</div>' : '') +
+    '<div class="foot"><button class="btn" data-act="testOpen" data-id="' + esc(f.doneId) + '" data-list="1">Open ' + esc(f.doneId) + '</button><button class="btn primary" data-act="testNew"' + (f.busy ? ' disabled' : '') + '>Report another issue</button></div></div>';
+}
+
+var T_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
+function tList() {
+  var d = S.data, me = d.me.name, q = (S.tsr.q || '').trim().toLowerCase(), tests = d.tests || [];
+  var F = { 'Open': tOpen, 'New': function (t) { return t.status === 'New'; }, 'Ready to retest': function (t) { return t.status === 'Ready to retest'; },
+    'Closed': function (t) { return !tOpen(t); }, 'Mine': function (t) { return t.by === me || t.assignee === me; }, 'All': function () { return true; } };
+  var h = '<div class="toolbar"><label for="tsq" class="sr">Search issues</label><input id="tsq" class="search" type="search" placeholder="Search ID, title, area or test case" value="' + esc(S.tsr.q) + '" data-bind="tsr.q" data-live>';
+  Object.keys(F).forEach(function (k) {
+    h += '<button class="chip' + (S.tfilter === k ? ' on' : '') + '" data-act="testFilter" data-v="' + esc(k) + '">' + (k === 'Mine' ? 'Mine' : k) + ' ' + tests.filter(F[k]).length + '</button>';
+  });
+  h += '</div>';
+  var list = tests.filter(function (t) { return F[S.tfilter](t) && (!q || (t.id + ' ' + t.title + ' ' + t.area + ' ' + t.tcase).toLowerCase().indexOf(q) >= 0); });
+  list.sort(function (a, b) {
+    var ao = tOpen(a) ? 0 : 1, bo = tOpen(b) ? 0 : 1; if (ao !== bo) return ao - bo;
+    var as = T_RANK[a.severity] === undefined ? 9 : T_RANK[a.severity], bs = T_RANK[b.severity] === undefined ? 9 : T_RANK[b.severity]; if (as !== bs) return as - bs;
+    return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+  });
+  list = sSort('ti', list, { id: function (x) { return x.id; }, title: function (x) { return x.title; }, sev: function (x) { return T_RANK[x.severity] === undefined ? null : T_RANK[x.severity]; }, type: function (x) { return x.type; }, status: function (x) { return x.status; }, asg: function (x) { return x.assignee; }, on: function (x) { return x.on; }, files: function (x) { return (x.files || []).length; }, upd: function (x) { return (x.updates || []).length; } });
+  h += '<div class="tablebox"><div class="tr head ti">' + sHead('ti', 'id', 'ID') + sHead('ti', 'title', 'Issue') + sHead('ti', 'sev', 'Severity') + sHead('ti', 'type', 'Type') + sHead('ti', 'status', 'Status') + sHead('ti', 'asg', 'Assigned to') + sHead('ti', 'on', 'Reported') + sHead('ti', 'files', 'Files') + sHead('ti', 'upd', 'Updates') + '</div>';
+  list.forEach(function (t) {
+    h += '<div class="tr ti"><span class="s13"><b>' + esc(t.id) + '</b></span>' +
+      '<button class="dtitle" data-act="testOpen" data-id="' + esc(t.id) + '" title="Open this issue"><b>' + esc(t.title) + '</b><span class="small muted ell">' + esc([t.env, t.area, t.tcase].filter(Boolean).join(' · ')) + '</span></button>' +
+      '<span>' + tPill(T_SEV_C, t.severity) + '</span><span class="s13">' + esc(t.type) + '</span><span>' + tPill(T_STAT_C, t.status) + '</span>' +
+      '<span class="s13">' + (t.assignee ? esc(t.assignee) : '<span class="muted">Nobody yet</span>') + '</span><span class="s13">' + esc(t.by) + '<br><span class="small muted">' + fmt(t.on) + '</span></span>' +
+      '<span class="s13">' + t.files.length + '</span><span class="s13">' + t.updates.length + '</span></div>';
+  });
+  if (!list.length) h += '<p class="center">' + (tests.length ? 'No issues match.' : 'No issues reported yet. Use Report an issue to add the first one.') + '</p>';
+  return h + '</div>';
+}
+
+function tUpdates(t) {
+  var ups = (t.updates || []).slice().reverse();
+  return '<div class="sect"><h3>Updates (' + (t.updates || []).length + ')</h3>' +
+    '<label for="tupd" class="sr">Add an update</label><textarea id="tupd" class="inp" rows="3" data-bind="tupd" placeholder="What changed, what you found, or what is needed? Added with your name and the time.">' + esc(S.tupd) + '</textarea>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="small muted grow">Posting as ' + esc(S.data.me.name) + '</span><button class="btn primary" data-act="testAddUpd" data-w="1">Add update</button></div>' +
+    ups.map(function (u) { return '<div class="upd"><span class="small muted"><b style="color:var(--ink)">' + esc(u.by) + '</b>, ' + esc(u.at) + '</span><span class="t">' + esc(u.text) + '</span></div>'; }).join('') + '</div>';
+}
+
+function drawerTest() {
+  var t = tRec(S.selTest); if (!t) return '';
+  var ids = byId(), it = t.link ? ids[t.link] : null, names = teamNames(), mine = S.tdu.filter(function (y) { return y.issue === t.id; });
+  var att = '<div class="sect"><div style="display:flex;align-items:center;gap:8px"><h3 class="grow">Files (' + t.files.length + ')</h3>' +
+    '<label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Add files<input type="file" multiple accept="' + T_ACCEPT + '" data-change="testPick" style="display:none"></label></div>' +
+    '<div class="dz">' + (t.files.length ? '<div class="tfiles">' + t.files.map(function (f) {
+      var can = f.by === S.data.me.name || isAdmin(), armed = S.tArm === t.id + ':' + f.id;
+      return '<div class="tf1">' + (f.kind === 'image' ? '<a href="' + esc(tFileUrl(f.id)) + '" target="_blank" rel="noopener"><img class="tth" src="' + esc(tThumb(f.id)) + '" alt="' + esc(f.name) + '" loading="lazy"></a>'
+        : '<a class="tico" href="' + esc(tFileUrl(f.id)) + '" target="_blank" rel="noopener">' + (f.kind === 'video' ? 'VIDEO' : 'FILE') + '</a>') +
+        '<a class="small ell" style="font-weight:600" href="' + esc(tFileUrl(f.id)) + '" target="_blank" rel="noopener" title="' + esc(f.name) + '">' + esc(f.name) + '</a>' +
+        '<span class="small muted">' + esc(tSize(f.size)) + ', ' + esc(f.by) + '</span>' + (f.shared === false ? '<span class="small" style="color:var(--red)">Link sharing is off. Share the Drive folder to let others open it.</span>' : '') +
+        (can ? '<button class="iconbtn' + (armed ? ' warn' : '') + '" style="align-self:flex-end;width:30px;height:30px" data-act="testDelFile" data-id="' + esc(t.id) + '" data-f="' + esc(f.id) + '" data-w="1" aria-label="' + (armed ? 'Click again to remove ' : 'Remove ') + esc(f.name) + '" title="' + (armed ? 'Click again to remove this file' : 'Remove this file') + '">' + closeIcon() + '</button>' : '') + '</div>';
+    }).join('') + '</div>' : '<span class="s13 muted">No files yet.</span>') +
+    mine.map(function (x) { return tFileRow(x, S.tdu.indexOf(x), 'd'); }).join('') +
+    '<span class="small muted">Drop files here or paste a screenshot. Up to 25 MB each.</span></div></div>';
+  var closedNoRes = !tOpen(t) && !t.resolution.trim();
+  return '<div class="overlay" data-act="closeBg"><aside class="drawer" aria-label="Test issue ' + esc(t.id) + '">' +
+    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="small muted" style="font-weight:600">' + esc(t.id) + '</span>' + tPill(T_SEV_C, t.severity) + tPill(T_STAT_C, t.status) + '<span class="grow"></span><button class="x" data-act="close" aria-label="Close">' + closeIcon() + '</button></div>' +
+    '<label class="f">Title<input id="ti_title" type="text" maxlength="200" value="' + esc(t.title) + '" data-change="testSet" data-f="Title"></label>' +
+    '<div><div class="small muted" style="font-weight:600;margin-bottom:6px">Status</div><div class="tstat">' + T_STATUS.map(function (s) { return '<button class="chip' + (t.status === s ? ' on' : '') + '" data-act="testStatus" data-v="' + esc(s) + '" data-w="1" aria-pressed="' + (t.status === s) + '">' + esc(s) + '</button>'; }).join('') + '</div></div>' +
+    '<dl class="kv"><dt><label for="ti_as">Assigned to</label></dt><dd><select id="ti_as" class="inp" data-change="testSet" data-f="Assigned to"><option value="">Nobody yet</option>' + options(t.assignee && names.indexOf(t.assignee) < 0 ? [t.assignee].concat(names) : names, t.assignee) + '</select></dd>' +
+    '<dt><label for="ti_sev">Severity</label></dt><dd><select id="ti_sev" class="inp" data-change="testSet" data-f="Severity">' + options(T_SEV, t.severity) + '</select></dd>' +
+    '<dt><label for="ti_type">Type</label></dt><dd><select id="ti_type" class="inp" data-change="testSet" data-f="Type">' + options(T_TYPES, t.type) + '</select></dd>' +
+    '<dt><label for="ti_env">Where</label></dt><dd><select id="ti_env" class="inp" data-change="testSet" data-f="Environment">' + options(T_ENVS.indexOf(t.env) < 0 ? [t.env].concat(T_ENVS) : T_ENVS, t.env) + '</select></dd>' +
+    '<dt><label for="ti_area">Area</label></dt><dd><input id="ti_area" class="inp" type="text" maxlength="80" value="' + esc(t.area) + '" data-change="testSet" data-f="Area"></dd>' +
+    '<dt><label for="ti_tc">Test case</label></dt><dd><input id="ti_tc" class="inp" type="text" maxlength="80" value="' + esc(t.tcase) + '" data-change="testSet" data-f="Test case" list="tscen2"><datalist id="tscen2">' + scenOpts() + '</datalist>' + scenLinkHtml(t) + '</dd>' +
+    '<dt><label for="ti_link">Backlog item</label></dt><dd><input id="ti_link" class="inp" list="blids" value="' + esc(t.link) + '" placeholder="Empty means none" data-change="testSet" data-f="Related item ID"><div class="small muted">' + (it ? esc(it.title) : (t.link ? '(not found)' : '')) + '</div></dd>' +
+    '<dt><label for="ti_dev">Browser or device</label></dt><dd><input id="ti_dev" class="inp" type="text" maxlength="100" value="' + esc(t.device) + '" data-change="testSet" data-f="Browser or device"></dd>' +
+    '<dt>Reported</dt><dd>' + esc(t.by) + (t.on ? ', ' + fmt(t.on) : '') + '</dd></dl>' +
+    '<label class="f">Steps to reproduce<textarea id="ti_steps" rows="4" maxlength="3000" data-change="testSet" data-f="Steps">' + esc(t.steps) + '</textarea></label>' +
+    '<label class="f">What was expected<textarea id="ti_exp" rows="3" maxlength="1500" data-change="testSet" data-f="Expected">' + esc(t.expected) + '</textarea></label>' +
+    '<label class="f">What happened<textarea id="ti_act" rows="3" maxlength="1500" data-change="testSet" data-f="Actual">' + esc(t.actual) + '</textarea></label>' +
+    '<label class="f">Resolution <span class="muted" style="font-weight:400">(what was done, or why it was closed)</span><textarea id="ti_res" rows="2" maxlength="2000" data-change="testSet" data-f="Resolution"' + (closedNoRes ? ' class="hl"' : '') + '>' + esc(t.resolution) + '</textarea></label>' +
+    (closedNoRes ? '<p class="small" style="margin:-8px 0 0;color:var(--red)">This issue is ' + esc(t.status.toLowerCase()) + ' with no resolution note. Add one so the tester knows what happened.</p>' : '') +
+    att + tUpdates(t) +
+    '<a class="s13" href="' + esc(S.data.sheetUrl) + '" target="_blank" rel="noopener">Open the Google Sheet</a></aside></div>';
+}
+
+function editTest(id, header, v) {
+  var k = T_KEY[header], rec = tRec(id); if (!rec || !k) return;
+  if (header === 'Related item ID') v = matchId(v);
+  var old = rec[k]; if (String(old) === String(v)) return;
+  if ((header === 'Title' || header === 'Expected' || header === 'Actual') && !String(v).trim()) { toast(header + ' cannot be empty.', true); render(); return; }
+  var key = 'test:' + id + ':' + header, snap = snapRec('test', id), args = [id, header, v];
+  if (!pendingKey(key)) args.push(old);
+  rec[k] = v; render();
+  enqueue({ fn: 'setTestField', args: args, key: key, undo: function () { undoSnaps([snap]); }, ok: okPatch });
+}
+function optTestUpdate(id, text) {
+  var rec = tRec(id); if (!rec) { toast(id + ' was not found. Refresh and try again.', true); return; }
+  var t = text.replace(/\s*\n\s*/g, ' / '), at = stampNow(), snap = snapRec('test', id);
+  rec.updates = (rec.updates || []).concat([{ at: at, by: S.data.me.name, text: t }]); rec.lastUpdate = at + ', ' + S.data.me.name;
+  S.tupd = ''; render();
+  enqueue({ fn: 'addTestUpdate', args: [id, text], idem: false, undo: function () { undoSnaps([snap]); S.tupd = text; render(); }, ok: okPatch });
+}
+
+ACT.testTab = function (ds) { S.tsub = ds.v; render(); };
+ACT.testFilter = function (ds) { S.tfilter = ds.v; render(); };
+ACT.testOpen = function (ds) { S.tsub = ds.list ? 'list' : S.tsub; S.selTest = ds.id; S.selScen = null; S.sel = null; S.selRaid = null; S.selDoc = null; S.tupd = ''; S.tArm = ''; render(); };
+ACT.testNew = function () { S.tf.files.forEach(tRevoke); S.tf = tBlank(); render(); };
+ACT.testReset = function () {
+  var f = S.tf;
+  if (!f.arm && (f.title || f.steps || f.expected || f.actual || f.files.length)) { f.arm = true; render(); return; }
+  f.files.forEach(tRevoke); S.tf = tBlank(); render();
+};
+ACT.testRemoveFile = function (ds) {
+  var i = +ds.i;
+  if (ds.where === 'd') { var x = S.tdu[i]; if (x) { tRevoke(x); S.tdu.splice(i, 1); } render(); return; }
+  var y = S.tf.files[i]; if (y) { tRevoke(y); S.tf.files.splice(i, 1); } render();
+};
+ACT.testRetry = function (ds) {
+  var f = S.tf, x = f.files[+ds.i]; if (!x || f.busy) return;
+  x.state = 'ready';
+  if (!f.doneId) { render(); return; }
+  f.busy = true; tUploadAll(f, f.doneId, function () { f.busy = false; render(); });
+};
+ACT.testRetryFile = function (ds) { var x = S.tdu[+ds.i]; if (!x) return; x.state = 'ready'; render(); tDrawerUpload(); };
+ACT.testSubmit = function () {
+  var f = S.tf; if (f.busy || !tFormOk()) return;
+  f.busy = true; f.msg = ''; render();
+  var input = { title: f.title.trim(), env: f.env, type: f.type, severity: f.severity, area: f.area.trim(), tcase: f.tcase.trim(), steps: f.steps.trim(), expected: f.expected.trim(), actual: f.actual.trim(), link: matchId(f.link.trim()), device: f.device.trim() };
+  gs('addTestIssue', [input], function (res) {
+    patchRecs(res); f.doneId = res.id; render();
+    tUploadAll(f, res.id, function () { f.busy = false; render(); toast(res.id + ' reported'); });
+  }, function (msg) { f.busy = false; f.msg = msg; render(); toast(msg, true); });
+};
+ACT.testStatus = function (ds) { editTest(S.selTest, 'Status', ds.v); };
+ACT.testAddUpd = function () {
+  var text = S.tupd.trim(); if (!text) { toast('Type an update first.', true); return; }
+  optTestUpdate(S.selTest, text);
+};
+ACT.testDelFile = function (ds) {
+  var k = ds.id + ':' + ds.f;
+  if (S.tArm !== k) { S.tArm = k; render(); return; }
+  S.tArm = '';
+  saveNow('removeTestAttachment', [ds.id, ds.f], function (res) { patchRecs(res); render(); toast('File removed'); }, false);
+};
+CHANGE.testSet = function (el) { editTest(S.selTest, el.dataset.f, el.value); };
+CHANGE.testPick = function (el) { tAddFiles(el.files); try { el.value = ''; } catch (e) {} };
+
+
+/* ================= Test scenarios (Testing page, v1.22.0) ================= */
+var SCEN_STATUS = ['Not started', 'In progress', 'Passed', 'Failed', 'Blocked'];
+var SCEN_KEY = { 'Title': 'title', 'Description': 'desc', 'Linked stories': 'stories', 'Status': 'status', 'Owner': 'owner', 'Test cases': 'cases', 'Module': 'module' };
+var SCEN_C = { 'Not started': { bg: '#ECECEA', fg: '#45454B' }, 'In progress': { bg: '#FBEFD3', fg: '#7A4E00' }, 'Passed': { bg: '#DCEFE3', fg: '#1E5E36' }, 'Failed': { bg: '#F7DADA', fg: '#8A1F1F' }, 'Blocked': { bg: '#FBE3D5', fg: '#8F3A0B' } };
+S.selScen = null; S.scGrp = {};
+function scenBlank() { return { title: '', parent: '', stories: '', desc: '', module: '' }; }
+S.sf = scenBlank(); S.scq = { q: '' };
+function scenModules() { var seen = {}, out = []; S.data.backlog.forEach(function (b) { if (b.module && !seen[b.module]) { seen[b.module] = 1; out.push(b.module); } }); (S.data.scenarios || []).forEach(function (s) { if (s.module && !seen[s.module]) { seen[s.module] = 1; out.push(s.module); } }); return out.sort(); }
+/** A scenario's module for grouping: sub-scenarios follow their parent. */
+function scenMod(s) { var p = s.parent ? scenRec(s.parent) : null; return (p ? p.module : s.module) || ''; }
+
+function scenRec(id) { var a = (S.data && S.data.scenarios) || []; for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+function scenNum(id) { return String(id).replace(/^TS-/, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
+function scenSort(a, b) { var x = scenNum(a.id), y = scenNum(b.id); for (var i = 0; i < 2; i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; }
+/** "e03-s6; E04-S10" becomes "E03-S6, E04-S10". */
+function scenCleanIds(v) {
+  var out = [];
+  String(v == null ? '' : v).split(/[\s,;]+/).forEach(function (s) { s = s.trim().toUpperCase(); if (s && out.indexOf(s) < 0) out.push(s); });
+  return out.join(', ');
+}
+function scenChips(s) {
+  return (s.stories ? s.stories.split(', ') : []).map(function (id) {
+    var it = byId()[id];
+    return '<button class="chip" data-act="openItem" data-id="' + esc(id) + '" title="' + esc(it ? it.title : 'Not found in the backlog') + '">' + esc(id) + '</button>';
+  }).join('');
+}
+
+function vScen() {
+  var d = S.data, f = S.sf, q = (S.scq.q || '').trim().toLowerCase(), list = (d.scenarios || []).slice().sort(scenSort);
+  var tops = list.filter(function (s) { return !s.parent; });
+  var h = '<div class="card" style="max-width:860px;margin-bottom:12px"><h2 style="font-size:18px;margin:0 0 4px">Test scenarios</h2>' +
+    '<p class="s13 muted" style="margin:0 0 12px">Top-level scenarios first. Each one links to the Backlog stories it proves. To break one down, add a scenario under it.</p>' +
+    '<div class="grid2"><label class="f">Title<input id="sf_title" type="text" maxlength="200" value="' + esc(f.title) + '" data-bind="sf.title" placeholder="e.g. Weekly status report"></label>' +
+    '<label class="f">Module <span class="muted" style="font-weight:400">(top level only; sub-scenarios use their parent\'s)</span><select id="sf_module" data-bind="sf.module"><option value="">Choose a module</option>' + scenModules().map(function (m) { return '<option' + (f.module === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f">Under<select id="sf_parent" data-bind="sf.parent"><option value="">Top level</option>' + tops.map(function (s) { return '<option value="' + esc(s.id) + '"' + (f.parent === s.id ? ' selected' : '') + '>' + esc(s.id + ' ' + s.title) + '</option>'; }).join('') + '</select></label></div>' +
+    '<label class="f" style="margin-top:8px">Linked stories <span class="muted" style="font-weight:400">(Backlog IDs, comma separated)</span><input id="sf_stories" type="text" maxlength="300" value="' + esc(f.stories) + '" data-bind="sf.stories" placeholder="e.g. E03-S13, E03-S10"></label>' +
+    '<label class="f" style="margin-top:8px">What it proves<textarea id="sf_desc" rows="2" maxlength="1500" data-bind="sf.desc">' + esc(f.desc) + '</textarea></label>' +
+    '<div style="margin-top:10px"><button class="btn" data-act="scenAdd">Add scenario</button></div></div>';
+  h += '<div class="toolbar"><label for="scq" class="sr">Search scenarios</label><input id="scq" class="search" type="search" placeholder="Search ID, title or story" value="' + esc(S.scq.q) + '" data-bind="scq.q" data-live></div>';
+  var rows = list.filter(function (s) { return !q || (s.id + ' ' + s.title + ' ' + s.stories).toLowerCase().indexOf(q) >= 0; });
+  h += '<div class="tablebox"><div class="tr head sc">' + sHead('sc', 'module', 'Module') + sHead('sc', 'id', 'ID') + sHead('sc', 'title', 'Scenario') + sHead('sc', 'stories', 'Linked stories') + sHead('sc', 'owner', 'Owner') + sHead('sc', 'status', 'Status') + '</div>';
+  var groups = [], gix = {};
+  rows.forEach(function (s) { var m = scenMod(s) || 'No module yet'; if (!(m in gix)) { gix[m] = groups.length; groups.push({ name: m, items: [] }); } groups[gix[m]].items.push(s); });
+  groups.sort(function (a, b) { return a.name === 'No module yet' ? 1 : b.name === 'No module yet' ? -1 : a.name < b.name ? -1 : 1; });
+  var scS = sOn('sc');
+  if (scS && scS.k === 'module' && scS.dir === 'desc') { var noM = groups.filter(function (g) { return g.name === 'No module yet'; }); groups = groups.filter(function (g) { return g.name !== 'No module yet'; }).reverse().concat(noM); }
+  if (scS && scS.k !== 'module') groups.forEach(function (g) { g.items = scenSortItems(g.items); });
+  groups.forEach(function (g) {
+    var open = q ? true : !S.scGrp[g.name], tops = g.items.filter(function (x) { return !x.parent; }).length;
+    h += '<div class="scgrp"><button data-act="scenGrp" data-v="' + esc(g.name) + '" aria-expanded="' + open + '"><span aria-hidden="true">' + (open ? '▾' : '▸') + '</span>' + esc(g.name) + '<span class="small muted">' + g.items.length + (g.items.length === 1 ? ' scenario' : ' scenarios') + '</span></button></div>';
+    if (!open) return;
+    g.items.forEach(function (s) {
+      var kid = !!s.parent, nIss = scenIssues(s.id).length, a = ' data-change="scenSet" data-id="' + esc(s.id) + '"';
+      h += '<div class="tr sc"><span class="s13">' + (kid ? '<span class="small muted">' + esc(scenMod(s)) + '</span>' : '<select' + a + ' data-f="Module" aria-label="Module of ' + esc(s.id) + '"><option value="">Choose</option>' + scenModules().map(function (m) { return '<option' + (s.module === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select>') + '</span>' +
+        '<span class="s13"><button class="dtitle" data-act="scenOpen" data-id="' + esc(s.id) + '" title="Open this scenario"><b>' + esc(s.id) + '</b>' + (nIss ? '<span class="small muted">' + nIss + (nIss === 1 ? ' issue' : ' issues') + '</span>' : '') + '</button></span>' +
+        '<span' + (kid ? ' style="padding-left:18px"' : '') + '><input type="text" maxlength="200" value="' + esc(s.title) + '"' + a + ' data-f="Title" aria-label="Title of ' + esc(s.id) + '"' + (kid ? '' : ' style="font-weight:700"') + '>' +
+        (s.desc ? '<span class="small muted" style="display:block;margin-top:2px">' + esc(s.desc) + '</span>' : '') + '</span>' +
+        '<span><input type="text" maxlength="300" value="' + esc(s.stories) + '"' + a + ' data-f="Linked stories" aria-label="Linked stories of ' + esc(s.id) + '"><span class="chips">' + scenChips(s) + '</span></span>' +
+        '<span><input type="text" maxlength="80" value="' + esc(s.owner) + '"' + a + ' data-f="Owner" aria-label="Owner of ' + esc(s.id) + '"></span>' +
+        '<span><select' + a + ' data-f="Status" aria-label="Status of ' + esc(s.id) + '">' + options(SCEN_STATUS, s.status) + '</select></span></div>';
+    });
+  });
+  if (!rows.length) h += '<p class="center">' + ((d.scenarios || []).length ? 'No scenarios match.' : 'No test scenarios yet. Add the first one above.') + '</p>';
+  return h + '</div>';
+}
+
+function editScen(id, header, v) {
+  var k = SCEN_KEY[header], rec = scenRec(id); if (!rec || !k) return;
+  if (header === 'Linked stories') {
+    v = scenCleanIds(v);
+    var bad = v ? v.split(', ').filter(function (x) { return !byId()[x]; }) : [];
+    if (bad.length) { toast(bad[0] + ' is not in the backlog.', true); render(); return; }
+  }
+  var old = rec[k]; if (String(old) === String(v)) { if (header === 'Linked stories') render(); return; }
+  if (header === 'Title' && !String(v).trim()) { toast('Title cannot be empty.', true); render(); return; }
+  var key = 'scen:' + id + ':' + header, snap = snapRec('scen', id), args = [id, header, v], snaps = [snap];
+  if (!pendingKey(key)) args.push(old);
+  rec[k] = v;
+  if (header === 'Module' && !rec.parent) (S.data.scenarios || []).forEach(function (c) { if (c.parent === id) { snaps.push(snapRec('scen', c.id)); c.module = v; } });
+  render();
+  enqueue({ fn: 'saveScenario', args: args, key: key, undo: function () { undoSnaps(snaps); }, ok: okPatch });
+}
+CHANGE.scenSet = function (el) { editScen(el.dataset.id, el.dataset.f, el.value); };
+ACT.scenGrp = function (ds) { S.scGrp[ds.v] = !S.scGrp[ds.v]; render(); };
+ACT.scenAdd = function () {
+  var f = S.sf, title = (f.title || '').trim();
+  if (!title) { toast('Enter a title first.', true); return; }
+  var ids = scenCleanIds(f.stories), bad = ids ? ids.split(', ').filter(function (x) { return !byId()[x]; }) : [];
+  if (bad.length) { toast(bad[0] + ' is not in the backlog.', true); return; }
+  var input = { title: title, parent: f.parent, stories: ids, desc: f.desc, module: f.module };
+  S.sf = scenBlank(); render();
+  enqueue({ fn: 'addScenario', args: [input], idem: false, undo: function () { S.sf = { title: input.title, parent: input.parent, stories: input.stories, desc: input.desc, module: input.module }; render(); }, ok: okPatch });
+};
+
+
+/* ----- Scenario side panel and links to reported issues (v1.22.0) ----- */
+/** The scenario an issue points at: the first TS-xx or TS-xx.x in its Test case field. */
+function scenIssueId(t) { var m = /TS-\d+(?:\.\d+)?/i.exec(t.tcase || ''); return m ? m[0].toUpperCase() : ''; }
+function scenIssues(id) { return (S.data.tests || []).filter(function (t) { return scenIssueId(t) === id; }); }
+function scenOpts() { return (S.data.scenarios || []).slice().sort(scenSort).map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.title) + '</option>'; }).join(''); }
+function scenLinkHtml(t) {
+  var id = scenIssueId(t), s = id ? scenRec(id) : null;
+  return s ? '<div class="small" style="margin-top:4px"><button class="chip" data-act="scenOpen" data-id="' + esc(id) + '">' + esc(id) + '</button> ' + esc(s.title) + '</div>' : '';
+}
+
+function drawerScen() {
+  var s = scenRec(S.selScen); if (!s) return '';
+  var all = S.data.scenarios || [], kids = all.filter(function (x) { return x.parent === s.id; }).sort(scenSort), par = s.parent ? scenRec(s.parent) : null, iss = scenIssues(s.id);
+  var a = ' data-change="scenSet" data-id="' + esc(s.id) + '"';
+  var h = '<div class="overlay" data-act="closeBg"><aside class="drawer" aria-label="Test scenario ' + esc(s.id) + '">' +
+    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="small muted" style="font-weight:600">' + esc(s.id) + '</span>' + tPill(SCEN_C, s.status) + '<span class="grow"></span><button class="x" data-act="close" aria-label="Close">' + closeIcon() + '</button></div>' +
+    (par ? '<div class="small muted">Under <button class="chip" data-act="scenOpen" data-id="' + esc(par.id) + '">' + esc(par.id) + '</button> ' + esc(par.title) + '</div>' : '') +
+    '<label class="f">Title<input id="sc_title" type="text" maxlength="200" value="' + esc(s.title) + '"' + a + ' data-f="Title"></label>' +
+    '<div><div class="small muted" style="font-weight:600;margin-bottom:6px">Status</div><div class="tstat">' + SCEN_STATUS.map(function (x) { return '<button class="chip' + (s.status === x ? ' on' : '') + '" data-act="scenStatus" data-id="' + esc(s.id) + '" data-v="' + esc(x) + '" aria-pressed="' + (s.status === x) + '">' + esc(x) + '</button>'; }).join('') + '</div></div>' +
+    '<dl class="kv"><dt><label for="sc_owner">Owner</label></dt><dd><input id="sc_owner" class="inp" type="text" maxlength="80" value="' + esc(s.owner) + '"' + a + ' data-f="Owner"></dd>' +
+    '<dt><label for="sc_st">Linked stories</label></dt><dd><input id="sc_st" class="inp" type="text" maxlength="300" value="' + esc(s.stories) + '" placeholder="Backlog IDs, comma separated"' + a + ' data-f="Linked stories"><div class="chips" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">' + scenChips(s) + '</div></dd></dl>' +
+    '<label class="f">What it proves<textarea id="sc_desc" rows="3" maxlength="1500"' + a + ' data-f="Description">' + esc(s.desc) + '</textarea></label>' +
+    '<label class="f">Test cases <span class="muted" style="font-weight:400">(one per line: what to do and what you should see)</span><textarea id="sc_cases" rows="10" maxlength="6000"' + a + ' data-f="Test cases" placeholder="1. Open the page and do the step. Say what you should see.&#10;2. ...">' + esc(s.cases) + '</textarea></label>';
+  if (kids.length) h += '<div class="sect"><h3>Broken down into (' + kids.length + ')</h3>' + kids.map(function (k) { return '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><button class="chip" data-act="scenOpen" data-id="' + esc(k.id) + '">' + esc(k.id) + '</button><span class="s13 grow">' + esc(k.title) + '</span>' + tPill(SCEN_C, k.status) + '</div>'; }).join('') + '</div>';
+  h += '<div class="sect"><div style="display:flex;align-items:center;gap:8px"><h3 class="grow">Reported issues (' + iss.length + ')</h3><button class="btn sm" data-act="scenReport" data-id="' + esc(s.id) + '">Report an issue</button></div>' +
+    (iss.length ? iss.map(function (t) { return '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><button class="chip" data-act="testOpen" data-id="' + esc(t.id) + '" data-list="1">' + esc(t.id) + '</button><span class="s13 grow">' + esc(t.title) + '</span>' + tPill(T_STAT_C, t.status) + '</div>'; }).join('') : '<span class="s13 muted">None yet. An issue links here when its Test case field starts with ' + esc(s.id) + '.</span>') + '</div>';
+  return h + '</aside></div>';
+}
+ACT.scenOpen = function (ds) { S.selScen = ds.id; S.selTest = null; S.sel = null; S.selRaid = null; S.selDoc = null; render(); };
+ACT.scenStatus = function (ds) { editScen(ds.id, 'Status', ds.v); };
+ACT.scenReport = function (ds) {
+  if (S.tf.doneId) S.tf = tBlank();
+  S.tf.tcase = ds.id; S.tsub = 'report'; S.selScen = null; render();
+};
+
 start();
 </script>
 </body>
