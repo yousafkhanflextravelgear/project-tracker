@@ -46,7 +46,7 @@ Download the sheet as xlsx with the Drive connector and parse it with openpyxl. 
 - Tab "Epics and Stories" exists, and one of its first 10 rows has "ID" in column A (the header row). Required headers: ID, Type, Parent epic, Stream, Module, Title, Description, Category, Phase 1 decision, Priority rank, Size, Owner, Status, Build status, Source, Open question. Type holds Epic or Story. IDs look like E01 and E01-S1 (the app generates the next id from these patterns).
 - Allowed values in the data match what the app validates: Stream in S1, S2, S3, All; Status in Proposed, Defined, Ready for sprint, In build, In test, Done; Build status in Not started, Partly built, Built on test, Built on production, Decision needed, To verify; Phase 1 decision in Undecided, Include, Defer, Drop; Size in S, M, L, XL; Category in Must Have (core), Must Have (technical), Should Have (enhancement), Could Have (later), To confirm. List any rows that fail. If the sheet uses other values, offer two options with a recommendation: clean the data, or change the lists in the customised Code.gs (CATEGORIES, STREAMS and so on) and Index.html (CATS and the matching option lists) together.
 - Other tabs with formulas are left alone. Setup never edits existing columns or formulas.
-- Tabs that setup will add if missing: RAID, Documents, Team, Comms log, Change log, Schedule, RACI people, RACI, RACI points, Access, Status report, Baseline, Agent proposals, Agent change sets. Columns added to Epics and Stories: Stage, Updates, Last update, Planned start, Planned finish, Item links. If any of those tabs already exist with other headers, report it; setup only appends missing headers.
+- Tabs that setup will add if missing: RAID, Documents, Team, Comms log, Change log, Schedule, RACI people, RACI, RACI points, Access, Status report, Baseline, Agent proposals, Agent change sets, Test issues, Test scenarios. Columns added to Epics and Stories: Stage, Updates, Last update, Planned start, Planned finish, Item links. If any of those tabs already exist with other headers, report it; setup only appends missing headers.
 - Row counts (epics, stories). Cell limit warning if the sheet is near 10 million cells.
 If the structure differs materially, stop and give the person the differences and options. Do not guess.
 
@@ -103,6 +103,7 @@ Deploy > New deployment > gear > Web app. Description `v1`. Execute as: Me. Who 
 ## Step 9: Verify
 - Open the Web app URL. It must show the sign-in screen with the project name, and a version matching APP_VERSION with no mismatch warning.
 - Ask the person to sign in as the PM (you cannot, and the built-in browser shares one profile, so signing in as another user replaces the session for every tab). Ask them to check: Overview loads, Backlog shows the right counts, the Admin menu is visible to them, a test update on one story saves and appears in the Change log tab, then to undo the test update.
+- Ask them also to click a column heading on Backlog, Documents, Testing and Schedule: an arrow appears and the order changes; a second click reverses it, a third clears it. On the Schedule a "Sorted view" banner shows with Back to plan order.
 - Check the sheet afterwards for the Change log entries and that any original formulas still work.
 - If there is a repo, confirm the pull request branch hashes equal the code deployed.
 
@@ -124,6 +125,6 @@ Finish with: what is live, the link, the pull request to merge (if any), the thr
 - If anything changed an existing sheet unexpectedly, restore from the backup and tell the person.
 
 ## Known limits
-- The tracker code is Delivery Tracker v1.20.1 as used on the author's own project, with that project's data removed. The blank-sheet flow (Step 1, Option A) and the packaging in this plugin have not yet been run end to end for a second project: treat the first real use as a test, report anything project specific you find beyond what `prepare_tracker.py` replaces, and update this skill afterwards.
+- The tracker code is Delivery Tracker v1.23.0 as used on the author's own project, with that project's data removed. The blank-sheet flow (Step 1, Option A) and the packaging in this plugin have not yet been run end to end for a second project: treat the first real use as a test, report anything project specific you find beyond what `prepare_tracker.py` replaces, and update this skill afterwards.
 - The sheet column "Phase 1 decision" keeps its name; it is part of the sheet structure.
 - The automated tests cover the access rules and the rendering, using an in-memory stand-in for Apps Script. They do not exercise Google's servers.

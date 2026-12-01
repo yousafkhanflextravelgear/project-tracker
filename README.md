@@ -9,7 +9,8 @@ You tell Claude your project name, who the PM is and who is on the team. The ski
 tracker code, installs it in Google Apps Script, deploys it as a web app and hands you a link and sign-ins for the team.
 
 The app covers an Overview, a Backlog of epics and stories, a Schedule with Gantt and baseline, a RAID log, Documents,
-Communications, a weekly Status Report, a RACI chart and an Admin page for who can see and edit what. Everything lives in
+Communications, a weekly Status Report, a RACI chart, a Testing page (issues with files, and test scenarios) and an Admin
+page for who can see and edit what. Every table can be sorted by clicking its column headings. Everything lives in
 your own Google account.
 
 > Independent project. Not affiliated with Google or Anthropic. See [NOTICE](NOTICE.md) and [security notes](docs/security.md).
@@ -67,7 +68,7 @@ CI runs both on every push. The tests use an in-memory stand-in for Apps Script,
 
 ## Status
 
-Version 0.1.0. The tracker code has run in production on the author's own project. This packaging, and the blank-sheet
+Version 0.2.0 (Delivery Tracker v1.23.0). The tracker code has run in production on the author's own project. This packaging, and the blank-sheet
 starter flow, have not yet been run end to end for a second project: expect rough edges and please open an issue.
 
 ## Licence

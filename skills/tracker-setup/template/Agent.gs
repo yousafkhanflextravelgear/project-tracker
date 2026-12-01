@@ -20,7 +20,7 @@ var AGENT_PW_PROPERTY = 'AGENT_PASSWORD_NEW';   // Script Property read once by 
 var AGENT_ENABLED_PROPERTY = 'AGENT_ENABLED';   // 'false' pauses the agent everywhere; anything else (or missing) means on
 var AGENT_SET_MAX_CELL = 45000;                 // a sheet cell holds 50,000 characters
 /* Highest page level the agent can ever have, whatever the Access tab says (a missing row means Edit for people, never for the agent). */
-var AGENT_CAPS = { backlog: 'Edit', plan: 'Edit', raid: 'Edit', docs: 'Edit', raci: 'Edit', comms: 'None', status: 'View' };
+var AGENT_CAPS = { backlog: 'Edit', plan: 'Edit', raid: 'Edit', docs: 'Edit', raci: 'Edit', comms: 'None', status: 'View', testing: 'View' };
 /* What setupAgentUser writes in the Access tab (column label -> level). */
 var AGENT_ACCESS_ROW = { 'Backlog': 'Edit', 'Schedule': 'Edit', 'RAID log': 'Edit', 'Documents': 'Edit', 'Communications': 'None', 'Status Report': 'View', 'RACI': 'Edit' };
 /* setField: the only fields the agent may change (Severity, which is the RAID Impact, and the type, title, details and decisions stay with people). */
@@ -32,7 +32,8 @@ var AGENT_SUMMARY_FIELDS = ['name', 'notes', 'scope'];
  * tests/agent.test.js checks that every public function is either an allowed action or listed here. */
 var AGENT_DENIED = ['deleteDoc', 'deleteRaciPerson', 'deleteRaciActivity', 'deleteRaciArea', 'deleteRaciPoint', 'saveRaciPoint', 'splitStory', 'saveSchedule', 'saveCalendar',
   'setBacklogDates', 'createBacklogItem', 'saveBacklogItem', 'sendEmail', 'sendStatusReport', 'statusEmailPreview', 'savePrefs', 'saveStatusNarrative', 'setScheduleBaseline',
-  'getAccessAdmin', 'setAccessLevel', 'setAdminRole', 'setup', 'signOutEveryone', 'resetPasswordForSelected', 'setupAgentUser',
+  'getAccessAdmin', 'setAccessLevel', 'setAdminRole', 'setup', 'signOutEveryone', 'resetPasswordForSelected', 'loadMasterSchedule', 'setupAgentUser',
+  'addTestIssue', 'setTestField', 'addTestUpdate', 'startTestUpload', 'sendTestChunk', 'removeTestAttachment',
   'reviewAgentChangeSet', 'useAgentProposal', 'dismissAgentProposal', 'setAgentPaused', 'getAgentAdmin', 'login', 'signOut', 'doGet', 'onOpen'];
 
 var _apiCall = false;   // true only while doPost runs: an agent session is refused anywhere else (the page, google.script.run)
@@ -538,6 +539,44 @@ function schedWrite_(L, rowNo, cols) {
 function schedRowHash_(r) { return digest_(HEADERS.SCHED.slice(2).map(function (c) { return sv_(r[c]); }).join('\u0001')).slice(0, 16); }
 function schedBump_() { var n = Number(props_().getProperty('schedVersion') || 0) + 1; props_().setProperty('schedVersion', String(n)); return n; }
 
+/**
+ * The Sheet is the source of truth, so a date the scheduler would show must be in the Sheet before the page shows it.
+ * Runs at the start of every data load: re-plans the stored schedule with today's date and the calendar, and writes any Start, Finish or Duration that differs
+ * (typically an unstarted task whose saved start has passed, which the scheduler moves to the next working day). Nothing else is written: no notes, names, links or % complete,
+ * no Last change stamp, never the baseline. Tasks in a pending agent change set are left alone so that rejecting the set stays exact. Each move is one Change log line
+ * "re-planned" by "System (roll forward)". Never blocks a page load: any problem is skipped.
+ */
+function schedRollForward_() {
+  var DATE_COLS = ['Start', 'Finish', 'Duration (d)'];
+  var saved = _me;
+  try {
+    return withLock_(function () {
+      var L = schedLoad_();
+      if (!L.rows.length) return 0;
+      var M = schedModel_(L), plan = schedPlan_(M.tasks.map(schedClone_), M);
+      if (plan.err) return 0;
+      var pend = {};
+      agentSets_(true).forEach(function (r) { agentSetRec_(r, false).tasks.forEach(function (id) { pend[id] = 1; }); });
+      var moves = [];
+      plan.rows.forEach(function (x) {
+        if (pend[x.id]) return;
+        var st = L.byId[x.id], pa = schedPayload_(x), cols = {};
+        if (!st) return;
+        DATE_COLS.forEach(function (c) { if (sv_(pa[c]) !== sv_(st[c])) cols[c] = pa[c]; });
+        if (Object.keys(cols).length) moves.push({ id: x.id, row: st._row, cols: cols, st: st, pa: pa });
+      });
+      if (!moves.length) return 0;
+      _me = { email: '', name: 'System (roll forward)', role: '' };
+      moves.forEach(function (m) {
+        schedWrite_(L, m.row, m.cols);
+        log_(CONFIG.SCHED, m.id, 're-planned', sv_(m.st['Start']) + ' to ' + sv_(m.st['Finish']), m.pa['Start'] + ' to ' + m.pa['Finish']);
+      });
+      schedBump_();
+      return moves.length;
+    });
+  } finally { _me = saved; }
+}
+
 /* ---------- change sets ---------- */
 
 function agentSetRec_(r, full) {
@@ -711,6 +750,9 @@ function applyAgentScheduleChange(token, changes, reason, evidence) {
     });
     if (conflicts.length) throw new Error('CONFLICT: ' + conflicts.slice(0, 10).join('; ') + '. Nothing was changed; read the plan again and decide.');
     changes.forEach(function (c) { var id = str_(c.id); agentApplyEdit_(byId[id], c.set, known, bidx, !!hasKids[id]); });
+    // A change that only edits text (notes, name) must not store re-planned dates: an unstarted task whose saved start is in the past would be moved to the next working day (CS-0004, 2026-11-06).
+    var textOnly = {};
+    changes.forEach(function (c) { if (Object.keys(c.set).every(function (k) { return k === 'notes' || k === 'name'; })) textOnly[str_(c.id)] = 1; });
     var after = schedPlan_(tasks, M);
     if (after.err) throw new Error('The change was not made: ' + after.err);
     // which tasks changed, and in which columns
@@ -718,7 +760,7 @@ function applyAgentScheduleChange(token, changes, reason, evidence) {
     after.rows.forEach(function (x, i) {
       var id = x.id, isDirect = direct.indexOf(id) >= 0, pa = schedPayload_(x), pb = schedPayload_(base.rows[i]), stored = L.byId[id], cols = {};
       if (!isDirect && Object.keys(pa).every(function (c) { return sv_(pa[c]) === sv_(pb[c]); })) return;
-      Object.keys(pa).forEach(function (c) { if (sv_(pa[c]) !== sv_(stored[c])) cols[c] = pa[c]; });
+      Object.keys(pa).forEach(function (c) { if (sv_(pa[c]) !== sv_(stored[c]) && !(textOnly[id] && c !== 'Notes' && c !== 'Task name')) cols[c] = pa[c]; });
       if (!Object.keys(cols).length) return;
       var bimg = {}, aimg = {};
       Object.keys(cols).forEach(function (c) { bimg[c] = stored[c]; aimg[c] = cols[c]; });
