@@ -6,7 +6,7 @@
  * the Team tab and a password the PM creates from the sheet's Tracker menu.
  */
 
-var APP_VERSION = '1.23.0, 30 Nov 2026'; // keep in step with PAGE_VERSION in Index.html
+var APP_VERSION = '1.23.2, 17 Dec 2026'; // keep in step with PAGE_VERSION in Index.html
 
 var CONFIG = {
   SHEET_ID: '{{SHEET_ID}}',

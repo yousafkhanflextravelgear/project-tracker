@@ -109,6 +109,7 @@ Deploy > New deployment > gear > Web app. Description `v1`. Execute as: Me. Who 
 
 ## Step 10: Optional Google Sites page
 sites.google.com, Blank site named after the project, Insert > Embed > By URL with the Web app URL, full width and about 1,200 px tall, Publish. Send the team the Site link or the Web app URL for full-screen use.
+Links to one item (`?page=testing&ti=TI-057`, `?page=raid&id=A-066`) only work on the Web app URL: a Sites embed strips URL parameters. Use the Web app URL in emails.
 
 ## Step 11: Record and hand over
 If there is a repo: on the same pull request branch (or a follow-up commit), add `docs/setup/tracker-setup-<date>.md`: sheet id, script id, web app URL, deployed version number and description, APP_VERSION, hashes of the three files, plugin version, backup file name and folder (if any), date, what was customised, open items. No passwords, tokens or Script Properties values. Also fill the Core artifacts table in the repo's CLAUDE.md with the sheet link and id, Apps Script id, web app URL, repo and Drive folder (non-secret facts only). If there is no repo, give the person the same facts in the reply to keep.
@@ -125,6 +126,6 @@ Finish with: what is live, the link, the pull request to merge (if any), the thr
 - If anything changed an existing sheet unexpectedly, restore from the backup and tell the person.
 
 ## Known limits
-- The tracker code is Delivery Tracker v1.23.0 as used on the author's own project, with that project's data removed. The blank-sheet flow (Step 1, Option A) and the packaging in this plugin have not yet been run end to end for a second project: treat the first real use as a test, report anything project specific you find beyond what `prepare_tracker.py` replaces, and update this skill afterwards.
+- The tracker code is Delivery Tracker v1.23.2 as used on the author's own project, with that project's data removed. The blank-sheet flow (Step 1, Option A) and the packaging in this plugin have not yet been run end to end for a second project: treat the first real use as a test, report anything project specific you find beyond what `prepare_tracker.py` replaces, and update this skill afterwards.
 - The sheet column "Phase 1 decision" keeps its name; it is part of the sheet structure.
 - The automated tests cover the access rules and the rendering, using an in-memory stand-in for Apps Script. They do not exercise Google's servers.
