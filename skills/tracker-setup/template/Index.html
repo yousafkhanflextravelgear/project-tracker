@@ -354,7 +354,7 @@ body.reordering,body.reordering *{cursor:grabbing!important;user-select:none!imp
 <div id="failbox"></div>
 
 <script>
-var PAGE_VERSION = '1.23.0, 30 Nov 2026'; // keep in step with APP_VERSION in Code.gs
+var PAGE_VERSION = '1.23.2, 17 Dec 2026'; // keep in step with APP_VERSION in Code.gs
 (function () { var v = document.getElementById('ver'); if (v) v.textContent = '{{PROJECT_NAME}} tracker v' + PAGE_VERSION; })(); // the sign-in footer: one source for the version
 var BUILD = {
   'Not started': { bg: '#ECECEA', fg: '#45454B', bar: '#B9B9B4' },
@@ -3643,11 +3643,21 @@ function applyDeepLink() {
   try {
     if (!(window.google && google.script && google.script.url && google.script.url.getLocation)) return;
     google.script.url.getLocation(function (loc) {
-      var p = (loc && loc.parameter) || {}, pg = p.page;
-      if (!pg || !S.data || S._dl) return;
+      var p = (loc && loc.parameter) || {}, pg = p.page, ti = String(p.ti || '').trim().toUpperCase();
+      if ((!pg && !ti) || !S.data || S._dl) return;
       S._dl = true;
+      if (pg === 'testing' || ti) { // v1.23.1: ?page=testing&ti=TI-057 opens that test issue
+        if (pageLevel('testing') === 'None') return;
+        S.view = 'testing'; S.tsub = 'list'; S.sel = null; S.selRaid = null; S.selScen = null; S.selDoc = null; S.tupd = ''; S.tArm = '';
+        if (/^TI-\d+$/.test(ti) && tRec(ti)) S.selTest = ti;
+        render(); return;
+      }
       if (STATUS_PAGES.indexOf(pg) < 0 || pageLevel(pg) === 'None') return;
-      if (pg === 'raid') S.raidType = TYPES[p.type] ? p.type : 'All';
+      if (pg === 'raid') { // v1.23.2: ?page=raid&id=A-066 opens that RAID item
+        S.raidType = TYPES[p.type] ? p.type : 'All';
+        var rid = String(p.id || '').trim().toUpperCase();
+        if (rid && (S.data.raid || []).some(function (r) { return String(r.id).toUpperCase() === rid; })) { S.selRaid = rid; S.sel = null; S.upd = ''; }
+      }
       S.view = pg; render();
     });
   } catch (e) { /* the link just opens the Overview */ }

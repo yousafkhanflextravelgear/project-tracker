@@ -68,7 +68,7 @@ CI runs both on every push. The tests use an in-memory stand-in for Apps Script,
 
 ## Status
 
-Version 0.2.0 (Delivery Tracker v1.23.0). The tracker code has run in production on the author's own project. This packaging, and the blank-sheet
+Version 0.2.1 (Delivery Tracker v1.23.2). The tracker code has run in production on the author's own project. This packaging, and the blank-sheet
 starter flow, have not yet been run end to end for a second project: expect rough edges and please open an issue.
 
 ## Licence

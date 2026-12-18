@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 (17 Dec 2026)
+
+Bundled Delivery Tracker updated from v1.23.0 to v1.23.2. Only the link handling changed.
+
+- **Links that open one item (tracker v1.23.1 and v1.23.2).** Add `?page=testing&ti=TI-057` to the web app address to open the Testing list with that issue open, or `?page=raid&id=A-066` to open the RAID log with that item open. `?page=testing` alone opens the Testing list. Page access rules still apply; an unknown ID opens the list only. Useful for status emails.
+- Links must use the web app (`/exec`) address. A Google Sites page that embeds the tracker strips URL parameters, so a link to the Site opens the Overview. People who only use the Site may need to sign in once on the web app address.
+
 ## 0.2.0 (1 Dec 2026)
 
 Bundled Delivery Tracker updated from v1.20.1 to v1.23.0, with project data removed as before.
